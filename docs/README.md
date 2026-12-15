@@ -4,6 +4,7 @@ Engineering documents for the BusIn team. The help and legal pages shown inside 
 
 - [phases/](phases/): what each phase delivers and when it is done
 - [decisions/](decisions/): architecture decision records
+- [emails.md](emails.md): the emails to design once there is a provider
 - [guides/local-setup.md](guides/local-setup.md): tools and how to run each tier
 - [guides/google-sign-in.md](guides/google-sign-in.md): create the Google OAuth client and where its keys go
 - [guides/push-setup.md](guides/push-setup.md): get a push from Firebase onto a phone, and the hosted steps
