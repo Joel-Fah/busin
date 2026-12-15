@@ -2989,6 +2989,36 @@ abstract class BusinL10n {
   /// **'Update the list'**
   String get opsKeysRefresh;
 
+  /// No description provided for @opsOnBoardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On board'**
+  String get opsOnBoardTitle;
+
+  /// No description provided for @opsOnBoardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has been scanned on this trip yet.'**
+  String get opsOnBoardEmpty;
+
+  /// No description provided for @opsOnBoardWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get opsOnBoardWaiting;
+
+  /// No description provided for @opsOnBoardPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection: scans made on another phone may be missing.'**
+  String get opsOnBoardPartial;
+
+  /// No description provided for @opsOnBoardOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show who is on board'**
+  String get opsOnBoardOpen;
+
   /// No description provided for @opsPending.
   ///
   /// In en, this message translates to:

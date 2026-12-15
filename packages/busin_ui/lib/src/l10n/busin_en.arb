@@ -881,6 +881,11 @@
   },
   "opsKeysMissing": "No list for today yet. Connect to download it.",
   "opsKeysRefresh": "Update the list",
+  "opsOnBoardTitle": "On board",
+  "opsOnBoardEmpty": "Nobody has been scanned on this trip yet.",
+  "opsOnBoardWaiting": "Waiting to send",
+  "opsOnBoardPartial": "No connection: scans made on another phone may be missing.",
+  "opsOnBoardOpen": "Show who is on board",
   "opsPending": "{count, plural, =0{All scans sent} =1{1 scan waiting to send} other{{count} scans waiting to send}}",
   "@opsPending": {
     "placeholders": {
