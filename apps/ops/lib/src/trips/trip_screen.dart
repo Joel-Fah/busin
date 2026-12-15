@@ -15,6 +15,7 @@ import '../drive/driver_mode.dart';
 import '../drive/position_publisher.dart';
 import '../queue/scan_queue.dart';
 import '../scan/scan_providers.dart';
+import 'on_board_list.dart';
 import 'trip_providers.dart';
 
 /// One trip: where it stands, how full the bus is, and Start or End for whoever may run it.
@@ -159,12 +160,10 @@ class _TripScreenState extends ConsumerState<TripScreen> {
             ),
             data: (trip) {
               final canRun = me != null && trip.canRun(me.userId, isAdmin: me.isAdmin);
-              final manifest = ref.watch(manifestProvider(trip.id)).value;
               final mine = ref.watch(tripScansProvider(trip.id)).value ?? const <QueuedScan>[];
-              // On board: what the server has, plus what this phone let on and has not sent yet.
-              final boarded = manifest == null
-                  ? null
-                  : {for (final m in manifest) m.studentId, for (final s in mine) if (s.state != QueuedState.refused) s.studentId}.length;
+              // Known once the server or this phone has something to say.
+              final onBoard = ref.watch(onBoardProvider(trip.id));
+              final boarded = onBoard.students.isEmpty && !ref.watch(manifestProvider(trip.id)).hasValue ? null : onBoard.students.length;
               final refusedLater = [for (final s in mine) if (s.state == QueuedState.refused) s];
               final roster = ref.watch(rosterProvider).value;
               final time = const SchoolClock().wallClock(zone, trip.scheduledStart);
@@ -267,6 +266,12 @@ class _TripScreenState extends ConsumerState<TripScreen> {
                         loading: _busy,
                         onPressed: _busy ? null : () => _end(trip),
                       ),
+                    if (trip.status != TripStatus.scheduled) ...[
+                      const SizedBox(height: BusinSpace.x5),
+                      Text(l10n.opsOnBoardTitle, style: text.titleMedium),
+                      const SizedBox(height: BusinSpace.x2),
+                      OnBoardList(tripId: trip.id, live: trip.status == TripStatus.active),
+                    ],
                   ],
                 ),
               );

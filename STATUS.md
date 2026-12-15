@@ -31,6 +31,12 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: who is on board, in the ops app (2026-12-15, #580, on #579)
+
+- Built: the list on the trip screen and from the scanner's count. No migration; rebuild the ops app.
+- Owner: scan with and without a connection, with the list open; with two phones on one trip, each shows the other's scans
+  within 20 seconds.
+
 ## Handoff: bus updates last as long as the trip (2026-12-15, #579, on #578)
 
 - Built, not live: reopening My bus during a trip lists what happened meanwhile, in the app and on the web. To go live:
@@ -44,7 +50,7 @@ H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in conf
 - To go live (owner approval): apply `20261215100000_trip_home_alerts.sql`, redeploy `send-push`, release the web, rebuild
   the student app (an older one shows the notifications, but tapping only opens it).
 - Owner: the campus must be set on the live school profile. Run a trip home with one student scanned and one not.
-- Next: who is on board in ops (#580), withdrawals on request (#581, on
+- Next: withdrawals on request (#581, on
   `phase-6/payments` only).
 
 ## Handoff: trips end by themselves (2026-11-27, #575)

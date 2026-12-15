@@ -1,7 +1,9 @@
 import 'package:busin_core/busin_core.dart';
 import 'package:busin_ops/src/app.dart';
+import 'package:busin_ops/src/keys/roster.dart';
 import 'package:busin_ops/src/queue/scan_queue.dart';
 import 'package:busin_ops/src/scan/scan_sound.dart';
+import 'package:busin_ops/src/trips/on_board_list.dart';
 import 'package:busin_ui/busin_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,12 +29,13 @@ Future<void> openScanner(
   bool online = false,
   FakeRosterStore? rosters,
   FakeSoundPlayer? sounds,
+  List<ManifestEntry> boarded = const [],
   Size size = const Size(800, 1600),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final trips = FakeTrips([trip('t1', driver: 'u1', status: TripStatus.active, startedBy: 'u1')]);
+  final trips = FakeTrips([trip('t1', driver: 'u1', status: TripStatus.active, startedBy: 'u1')])..boarded = boarded;
   await tester.pumpWidget(ProviderScope(
     overrides: overridesFor(
       auth: FakeAuth(signedInAs: 'u1'),
@@ -161,5 +164,49 @@ void main() {
     feed(codeOf(ada, 1));
     await settle(tester);
     expect(find.descendant(of: side, matching: find.text('On board')), findsOneWidget);
+  });
+
+  testWidgets('the count opens who is on board: this phone\'s waiting scans and the other crew member\'s', (tester) async {
+    final queue = MemoryScanQueue();
+    final scans = FakeScans()..error = const Offline('no connection');
+    await openScanner(
+      tester,
+      queue: queue,
+      online: true,
+      scans: scans,
+      boarded: [ManifestEntry(scanId: 's9', studentId: ben, fullName: 'Ben Okri', matricule: 'M2', scannedAt: morning.subtract(const Duration(minutes: 5)))],
+    );
+    feed(codeOf(ada, 1));
+    await settle(tester, 30);
+    await tester.tap(find.textContaining('2 of'));
+    await settle(tester);
+    final list = find.byType(OnBoardList);
+    Finder inList(String text) => find.descendant(of: list, matching: find.textContaining(text));
+    expect(inList('Ada Lovelace'), findsOneWidget);
+    expect(inList('Waiting to send'), findsOneWidget);
+    expect(inList('Ben Okri'), findsOneWidget);
+    expect(inList('M2'), findsOneWidget);
+    expect(tester.getTopLeft(inList('Ada Lovelace')).dy, lessThan(tester.getTopLeft(inList('Ben Okri')).dy), reason: 'the last to board first');
+  });
+
+  testWidgets('offline, the list says that another phone\'s scans may be missing', (tester) async {
+    final queue = MemoryScanQueue();
+    await openScanner(tester, queue: queue, online: false);
+    await tester.tap(find.textContaining('0 of'));
+    await settle(tester);
+    expect(find.text('Nobody has been scanned on this trip yet.'), findsOneWidget);
+    expect(find.textContaining('scans made on another phone may be missing'), findsOneWidget);
+  });
+
+  test('one row per student, refused scans left out, the stop from today\'s list', () {
+    final roster = Roster(day: DateTime(2026, 11, 10), downloadedAt: morning, riders: [riderKey(ada, 1, 'Ada Lovelace')]);
+    QueuedScan scan(String student, QueuedState state) =>
+        QueuedScan(clientId: '$student$state', tripId: 't1', code: 'x', studentId: student, scannedAt: morning, state: state);
+    final list = onBoardOf(
+      manifest: [ManifestEntry(scanId: 's1', studentId: ada, fullName: 'Ada Lovelace', scannedAt: morning)],
+      mine: [scan(ada, QueuedState.pending), scan(ben, QueuedState.refused)],
+      roster: roster,
+    );
+    expect(list.map((s) => (s.name, s.waiting, s.stopId)), [('Ada Lovelace', false, roster.rider(ada)!.stopId)]);
   });
 }

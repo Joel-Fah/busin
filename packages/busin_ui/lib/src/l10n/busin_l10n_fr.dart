@@ -1702,6 +1702,23 @@ class BusinL10nFr extends BusinL10n {
   String get opsKeysRefresh => 'Mettre la liste à jour';
 
   @override
+  String get opsOnBoardTitle => 'À bord';
+
+  @override
+  String get opsOnBoardEmpty =>
+      'Personne n\'a encore été scanné sur ce trajet.';
+
+  @override
+  String get opsOnBoardWaiting => 'En attente d\'envoi';
+
+  @override
+  String get opsOnBoardPartial =>
+      'Pas de connexion : les scans faits sur un autre téléphone peuvent manquer.';
+
+  @override
+  String get opsOnBoardOpen => 'Voir qui est à bord';
+
+  @override
   String opsPending(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
