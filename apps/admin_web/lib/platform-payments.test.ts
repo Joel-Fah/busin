@@ -59,6 +59,19 @@ describe("serviceFee, as private.service_fee", () => {
     ]);
   });
 
+  it("counts the dearest payout for both operators, as for a school without a payout number", () => {
+    const rates = [
+      { provider: "MTN_MOMO_CMR", operation: "deposit", percent: 0.75, fixed: 0 },
+      { provider: "MTN_MOMO_CMR", operation: "payout", percent: 0.3, fixed: 0 },
+      { provider: "ORANGE_CMR", operation: "deposit", percent: 0.77, fixed: 0 },
+      { provider: "ORANGE_CMR", operation: "payout", percent: 0, fixed: 0 },
+    ] as const;
+    expect(feeEstimate(base, rates, 20000, 0).operators).toEqual([
+      expect.objectContaining({ provider: "MTN_MOMO_CMR", fee: 662 }),
+      expect.objectContaining({ provider: "ORANGE_CMR", fee: 666 }),
+    ]);
+  });
+
   it("is 662 with MTN at 0.75% in and 0.30% out", () => {
     expect(serviceFee(base, { deposit: { percent: 0.75, fixed: 0 }, payout: { percent: 0.3, fixed: 0 } }, 20000)).toBe(662);
   });

@@ -414,7 +414,8 @@ export type FeeEstimate = { provider: Provider; studentPays: number; fee: number
 /**
  * What a student pays by mobile money for a price, per operator, as `price_breakdown` works it out for a school whose
  * students pay the fees: BusIn's charge in the price, then the fee on top when the platform allows it. Without the fee on
- * top, the school bears the transfer costs. An estimate: the database's figures are the ones charged.
+ * top, the school bears the transfer costs. The payout counted is the dearest operator's, as for a school without a payout
+ * number (`private.payout_provider`). An estimate: the database's figures are the ones charged.
  */
 export function feeEstimate(settings: PaymentSettings, rates: readonly ProviderRate[], price: number, charge: number): { receipt: number; operators: FeeEstimate[] } {
   const amount = price + charge;
@@ -422,11 +423,13 @@ export function feeEstimate(settings: PaymentSettings, rates: readonly ProviderR
     const r = rates.find((x) => x.provider === provider && x.operation === operation);
     return { percent: r?.percent ?? null, fixed: r?.fixed ?? 0 };
   };
+  const payout = PROVIDERS.map((p) => rateOf(p, "payout")).reduce((a, b) => ((b.percent ?? -1) > (a.percent ?? -1) || (b.percent === a.percent && b.fixed > a.fixed) ? b : a));
   return {
     receipt: amount,
     operators: PROVIDERS.map((provider): FeeEstimate => {
-      const operator = { deposit: rateOf(provider, "deposit"), payout: rateOf(provider, "payout") };
-      const full = serviceFee(settings, operator, amount, true);
+      const operator = { deposit: rateOf(provider, "deposit"), payout };
+      // A rate not set stops its operator, its payout's included.
+      const full = rateOf(provider, "payout").percent === null ? null : serviceFee(settings, operator, amount, true);
       if (full === null) return { provider, stopped: true };
       const fee = settings.student_fee_allowed ? full : 0;
       const cost = (transferCost(settings, operator.deposit, amount + fee) ?? 0) + (transferCost(settings, operator.payout, amount) ?? 0);

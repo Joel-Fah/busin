@@ -36,6 +36,9 @@ select throws_ok($$insert into public.subscriptions (school_id, student_id, seme
 
 reset role;
 insert into private.school_payment_terms (school_id, enabled) values ('e0000000-0000-4000-8000-0000000000a1', true);
+-- The school is paid on an MTN number: its operator's payout rate counts, whichever the student pays with.
+insert into public.school_payout_accounts (school_id, provider, phone, account_name, status, confirmed_at, usable_from)
+values ('e0000000-0000-4000-8000-0000000000a1', 'MTN_MOMO_CMR', '237677000111', 'Payments School', 'active', now(), now());
 -- Example rates: pawaPay 1 percent, then MTN 1 percent and Orange 1.5 percent each way; no margin, for round numbers.
 update private.payment_settings set fee_buffer_percent = 0;
 update private.provider_rates set mmo_percent = 1.00 where provider = 'MTN_MOMO_CMR' and operation in ('deposit', 'payout');
@@ -65,7 +68,7 @@ reset role;
 update private.provider_rates set mmo_percent = 1.50 where provider = 'ORANGE_CMR' and operation in ('deposit', 'payout');
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"e1000000-0000-4000-8000-0000000000a2","role":"authenticated"}';
-select is((select fee_xaf from public.payment_quote('subscription', current_setting('test.subA')::uuid, 'ORANGE_CMR')), 1026, 'Orange costs more, so its fee is higher');
+select is((select fee_xaf from public.payment_quote('subscription', current_setting('test.subA')::uuid, 'ORANGE_CMR')), 924, 'Orange costs more to collect, so its fee is higher (the payout is MTN''s)');
 select throws_ok($$select * from public.payment_quote('subscription', 'e4000000-0000-4000-8000-0000000000a3')$$, 'P0002', 'not_found', 'another student''s request is not found');
 select throws_ok($$select * from public.start_payment('subscription', current_setting('test.subA')::uuid, 'WAVE_CMR', '237653456789')$$, '22023', 'bad_provider', 'an unknown operator is refused');
 select throws_ok($$select * from public.start_payment('subscription', current_setting('test.subA')::uuid, 'MTN_MOMO_CMR', '+237 653456789')$$, '22023', 'bad_phone', 'the number is checked');
@@ -177,7 +180,7 @@ select ok(set_config('test.part2', (select id::text from public.subscription_ins
   'part 2 is paid in the app once the request is approved');
 reset role;
 set local "request.jwt.claims" = '{}';
-select is(public.settle_payment(current_setting('test.pay6')::uuid, 'COMPLETED', '10513', 'XAF')->>'status', 'completed', 'and completes');
+select is(public.settle_payment(current_setting('test.pay6')::uuid, 'COMPLETED', '10462', 'XAF')->>'status', 'completed', 'and completes');
 select is((select status from public.subscription_installments where id = current_setting('test.part2')::uuid), 'paid', 'a later part is paid in the app');
 select is((select payment_id::text from public.installment_receipts where installment_id = current_setting('test.part2')::uuid), current_setting('test.pay6'),
   'and its receipt line points to the payment');

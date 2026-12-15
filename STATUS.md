@@ -61,7 +61,8 @@ school portal, platform console, legal texts). The local database has the paymen
 
 - Fee model (owner, 2026-11-17): pawaPay takes 1% of every transaction, refunds included, plus the operators' shares
   measured in the sandbox (2026-12-15: MTN 0.75% in, 0.30% out; Orange 0.77% in; migration
-  `20261215130000_operator_rates.sql`). VAT is a setting, at 0. Each school chooses who pays the fees: students (BusIn's charge in the price for
+  `20261215130000_operator_rates.sql`). The payout counted is the school's
+  number's operator, not the student's (`20261215140000_fee_by_payout_operator.sql`). VAT is a setting, at 0. Each school chooses who pays the fees: students (BusIn's charge in the price for
   every way of paying, mobile money's transfer costs on top, so the school receives its whole price) or the school.
   BusIn's margin is its per-student charge. A platform switch withholds the fee on top if pawaPay refuses it (its
   sub-merchant terms forbid surcharges).
