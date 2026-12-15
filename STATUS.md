@@ -85,11 +85,15 @@ school portal, platform console, legal texts). The local database has the paymen
 - Done: withdrawals on request (#581, owner 2026-12-15) instead of weekly payouts: the school asks for an amount on
   `/payments` and gets a date (14 days, a setting), BusIn releases or declines it on `/platform/payments`, a failed one is
   sent again. Migration `20261215120000_withdrawals.sql`, ADR 0029 point 12, school terms version 2026-12-15.
+- Done: a school asks for mobile money and BusIn approves or declines (#586, ADR 0029 point 14). Student settings (#587):
+  choices that are off are outlined, bus near my stop from 5 to 45 minutes, radio buttons for how to pay, the dot on the
+  Subscription tab on the web, and notices with their action at the end. #587 has its own commit and migration
+  (`20261215180000`), so it can go to `dev` without payments. Owner: test both, then rebuild the student app.
 - Done: free trial, accepting billing and the pause for a late invoice (#585, owner 2026-12-15): ADR 0029 point 13,
   migration `20261215160000_free_trial.sql` (local only), a plan card on Billing, notices, locked Insights, the settings
   and a switch per school in the console, school terms (version 2026-12-15, unreleased). Existing schools are not on a
   trial. Under the price, Billing shows what the school receives per student, charge included even during a trial
-  (`20261215170000_breakdown_period.sql`). Reminders are notices in the portal only. After a trial, BusIn still switches mobile money on itself.
+  (`20261215170000_breakdown_period.sql`). Reminders are notices in the portal only.
 - `dev` merged in again on 2026-12-15 (#582 trip home alerts, #583 lasting bus updates, #584 who is on board).
 - `dev` merged in again on 2026-11-27 (up to release #577: bus map, stop alerts, gender, web My bus, trips ending by
   themselves); all suites pass.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { Card } from "@/components/ui/Card";
 import { Radio } from "@/components/ui/Choice";
@@ -21,7 +21,8 @@ type Props = {
   price: number | null;
   period: "semester" | "month";
   feesPaidBy: FeesPaidBy;
-  mobileMoney: boolean;
+  /** Shown where mobile money is off: asking BusIn for it. */
+  mobileMoney: ReactNode;
   /** What the typed price means, from the database (usePriceBreakdown). */
   lines: BreakdownLine[] | null;
   loading: boolean;
@@ -86,7 +87,7 @@ export function FeesAndBreakdown({ copy, locale, price, period, feesPaidBy, mobi
           <h3 className="text-lg font-bold">{copy.breakdownTitle}</h3>
           <p className="mt-1 max-w-3xl text-sm text-muted">{format(copy.breakdownHint, { period: copy.periods[period] })}</p>
         </div>
-        {mobileMoney ? null : <Notice tone="info">{copy.mobileMoneyOff}</Notice>}
+        {mobileMoney}
         {price === null ? (
           <p className="text-sm text-muted">{copy.typePrice}</p>
         ) : failed ? (

@@ -172,6 +172,31 @@ export async function resendPayout(_previous: PlatformPaymentState, formData: Fo
 }
 
 /**
+ * Answers a school that asked for mobile money: switches it on, with BusIn's charges from today when asked to and they
+ * have no first day, or declines with a reason the school reads.
+ */
+export async function decideMobileMoney(_previous: PlatformPaymentState, formData: FormData): Promise<PlatformPaymentState> {
+  await requirePlatformAdmin();
+  const request = formData.get("request");
+  const decision = formData.get("decision");
+  if (!isUuid(request) || (decision !== "approve" && decision !== "decline")) return { ok: false, error: "not_found" };
+  const approve = decision === "approve";
+  const reason = approve ? null : checkReason(formData.get("reason"), { required: true, max: 500 });
+  if (reason && !reason.ok) return { ok: false, error: reason.problem };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("platform_decide_mobile_money", {
+    p_request: request,
+    p_approve: approve,
+    ...(reason?.ok ? { p_reason: reason.value ?? "" } : {}),
+    ...(approve ? { p_start_charges: formData.get("start_charges") === "on" } : {}),
+  });
+  if (error) return refused(error);
+  refresh();
+  return { ok: true, done: approve ? "approved" : "declined" };
+}
+
+/**
  * A school's payment terms: mobile money on or off, the day BusIn's charges start (none: no charges yet), and the
  * school's own charges (none: the platform's), and whether it is on a free trial.
  */

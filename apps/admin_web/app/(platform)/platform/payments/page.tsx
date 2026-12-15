@@ -7,6 +7,7 @@ import type { IconSvgElement } from "@hugeicons/react";
 import { ConfirmPayoutNumber } from "@/components/platform/ConfirmPayoutNumber";
 import { InfraCosts } from "@/components/platform/InfraCosts";
 import { WalletMovement } from "@/components/platform/WalletMovement";
+import { MobileMoneyDecision } from "@/components/platform/MobileMoneyDecision";
 import { WithdrawalDecision } from "@/components/platform/WithdrawalDecision";
 import { Amount } from "@/components/ui/Amount";
 import { BarTable } from "@/components/ui/BarTable";
@@ -40,7 +41,7 @@ import {
 } from "@/lib/platform-payments";
 import { createClient } from "@/lib/supabase/server";
 
-import { addInfraCost, addWalletMovement, confirmPayoutAccount, declineWithdrawal, deleteInfraCost, deleteWalletMovement, releaseWithdrawal, resendPayout } from "./actions";
+import { addInfraCost, addWalletMovement, confirmPayoutAccount, decideMobileMoney, declineWithdrawal, deleteInfraCost, deleteWalletMovement, releaseWithdrawal, resendPayout } from "./actions";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -226,7 +227,7 @@ async function Payments() {
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {alerts.map((a) => (
               <li key={`${a.kind}-${a.id}`} data-alert={a.kind} data-school={a.schoolId} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-surface px-5 py-4 shadow-soft">
-                <Chip tone={a.kind === "payout_account" || (a.kind === "withdrawal" && a.code !== "late") ? "warn" : "bad"}>{c.alerts.kinds[a.kind]}</Chip>
+                <Chip tone={a.kind === "payout_account" || a.kind === "mobile_money" || (a.kind === "withdrawal" && a.code !== "late") ? "warn" : "bad"}>{c.alerts.kinds[a.kind]}</Chip>
                 <div className="min-w-48 flex-1">
                   <Link href={`/platform/schools/${a.schoolId}`} className="font-semibold text-fg no-underline hover:text-link">
                     {a.schoolName}
@@ -234,6 +235,8 @@ async function Payments() {
                   <p className="m-0 text-xs text-muted">
                     {a.kind === "withdrawal"
                       ? `${w.urgency[a.code === "late" ? "late" : "soon"]} · ${format(w.payBy, { date: day(a.at) })}`
+                      : a.kind === "mobile_money"
+                      ? format(c.mobileMoney.asked, { date: day(a.at) })
                       : a.kind === "invoice"
                       ? `${format(c.alerts.invoiceDue, { date: day(a.at) })}${a.code === "paused" ? ` · ${c.school.paused}` : ""}`
                       : `${a.kind === "payout_account" ? operator(a.code ?? "") : [a.status, a.code].filter(Boolean).join(" · ")}${a.at ? ` · ${when(a.at)}` : ""}`}
@@ -242,6 +245,9 @@ async function Payments() {
                 {a.amount !== null ? <span className="font-semibold tabular-nums">{money(a.amount)}</span> : null}
                 {a.kind === "payout_account" ? (
                   <ConfirmPayoutNumber account={a.id} school={a.schoolName} detail={`${a.schoolName}, ${operator(a.code ?? "")}`} copy={c.alerts} errors={c.errors} action={confirmPayoutAccount} />
+                ) : null}
+                {a.kind === "mobile_money" ? (
+                  <MobileMoneyDecision request={a.id} school={a.schoolName} charged={a.code === "charged"} copy={c.mobileMoney} errors={c.errors} reasonText={reasonText} action={decideMobileMoney} />
                 ) : null}
               </li>
             ))}

@@ -101,6 +101,10 @@ payment.
     - Where a school sets its price, Billing shows what it receives from each student, for the period being chosen and
       with BusIn's charge even while a trial or a later start keeps it at nothing today.
     - The rules are triggers, so no client can get round them. Reminders are notices in the portal only, no email yet.
+14. **A school asks for mobile money, BusIn decides** (owner, 2026-12-15). A school whose mobile money is off asks for it
+    on Payments or Billing, and can cancel while it waits. BusIn approves or declines in the console; a declined school
+    reads the reason and can ask again. Approving also starts BusIn's charges that day, unless BusIn unticks it or they
+    already have a first day. A school on its free trial accepts billing first.
 
 ## Consequences
 - The receipt flow is unchanged; mobile money is one more way to reach the same approved subscription.

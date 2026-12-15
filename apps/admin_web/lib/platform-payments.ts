@@ -143,7 +143,7 @@ export function walletGap(reading: { balance: number; book: number }): { gap: nu
 
 // ---------------------------------------------------------------- alerts
 
-export const ALERT_KINDS = ["payment", "refund", "payout", "payout_account", "withdrawal", "invoice"] as const;
+export const ALERT_KINDS = ["payment", "refund", "payout", "payout_account", "withdrawal", "invoice", "mobile_money"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 export type PaymentAlert = { kind: AlertKind; id: string; schoolId: string; schoolName: string; amount: number | null; status: string; code: string | null; at: string };
@@ -584,7 +584,7 @@ export function parseWalletMovement(formData: FormData): { ok: true; value: { ki
 
 // ---------------------------------------------------------------- refusals
 
-export const PAYMENT_ERRORS = ["not_allowed", "bad_setting", "bad_cost", "bad_movement", "not_found", "not_proposed", "no_school", "generic", "not_requested", "not_failed", "already_open", "no_number", "number_waiting", "wallet_low", "balance_short", "reason_required", "reason_too_short", "reason_too_long"] as const;
+export const PAYMENT_ERRORS = ["not_allowed", "bad_setting", "bad_cost", "bad_movement", "not_found", "not_proposed", "no_school", "generic", "not_requested", "on_trial", "not_failed", "already_open", "no_number", "number_waiting", "wallet_low", "balance_short", "reason_required", "reason_too_short", "reason_too_long"] as const;
 export type PlatformPaymentError = (typeof PAYMENT_ERRORS)[number];
 
 /** Maps a database refusal of a console payments function to a message key. */

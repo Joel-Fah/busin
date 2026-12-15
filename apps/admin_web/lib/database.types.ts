@@ -1144,6 +1144,9 @@ isOneToOne: false
 "admin_cancel_invite":
 { Args: { "p_email": string }; Returns: undefined
                            },
+"admin_cancel_mobile_money_request":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "admin_cancel_trip":
 { Args: { "p_reason"?: string,"p_trip_id": string }; Returns: undefined
                            },
@@ -1173,6 +1176,9 @@ isOneToOne: false
 "admin_invite_staff":
 { Args: { "p_email": string,"p_role": Database["public"]['Enums']["user_role"] }; Returns: string
                            },
+"admin_mobile_money":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_nearer_stops":
 { Args: Record<PropertyKey, never>; Returns: {
               "from_stop": string,"saved_m": number,"students": number,"to_stop": string
@@ -1200,6 +1206,9 @@ isOneToOne: false
                            },
 "admin_reinstate_subscription":
 { Args: { "p_note"?: string,"p_subscription_id": string }; Returns: undefined
+                           },
+"admin_request_mobile_money":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "admin_request_withdrawal":
 { Args: { "p_amount_xaf": number }; Returns: string
@@ -1425,6 +1434,9 @@ isOneToOne: false
                            },
 "platform_create_school":
 { Args: { "p_city"?: string,"p_country"?: string,"p_domains"?: (string)[],"p_name": string,"p_short_name"?: string,"p_timezone"?: string }; Returns: string
+                           },
+"platform_decide_mobile_money":
+{ Args: { "p_approve": boolean,"p_reason"?: string,"p_request": string,"p_start_charges"?: boolean }; Returns: undefined
                            },
 "platform_decline_withdrawal":
 { Args: { "p_payout": string,"p_reason": string }; Returns: undefined

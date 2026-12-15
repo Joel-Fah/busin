@@ -21,7 +21,7 @@ approval and a decision record, as [ADR 0010](decisions/0010-push-notifications.
 | 9 | Your invoice is late | The day after the due date, with the date approvals pause | Portal notice | 1 |
 | 10 | Approvals are paused | 7 days after the due date | Portal notice | 1 |
 | 11 | Invoice paid, thank you | The payment arrives, with the receipt; says approvals are back if they were paused | Portal | 1 |
-| 12 | Mobile money is on | BusIn switches it on for the school | Nothing | 2 |
+| 12 | Mobile money is on | BusIn approves the school's request, or switches it on | Portal | 1 |
 | 13 | A payout number was proposed or confirmed | So that another administrator checks it (fraud protection) | Portal | 1 |
 | 14 | Withdrawal requested | With the amount and the date it is paid by | Portal | 2 |
 | 15 | Withdrawal paid | With the reference | Portal | 1 |
@@ -30,6 +30,7 @@ approval and a decision record, as [ADR 0010](decisions/0010-push-notifications.
 | 18 | Your month with BusIn | Monthly summary: students, boardings, money received | Nothing | 3 |
 | 19 | The school terms changed | A new version to accept | Portal notice | 2 |
 | 20 | An administrator was added or removed | Security notice to the other administrators | Nothing | 2 |
+| 43 | Your mobile money request was declined | With BusIn's reason, and how to ask again | Portal | 1 |
 
 ## Students
 
@@ -80,6 +81,7 @@ Trips (crew assigned, trip still running) stay push only: an email would arrive 
 | 39 | A withdrawal is due in 3 days, or late | The date promised to the school comes near | Console | 1 |
 | 40 | A payment, refund or payout needs a look | Something could not be settled by itself | Console | 1 |
 | 41 | A school's invoice is late, or its approvals are paused | The due date, then 7 days after | Console | 2 |
+| 42 | A school asks for mobile money | Its administrator sends the request | Console | 1 |
 
 ## Notes for the design
 

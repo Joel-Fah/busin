@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { InvoicePay } from "@/components/payments/InvoicePay";
+import { MobileMoneyRequest } from "@/components/payments/MobileMoneyRequest";
 import { PayoutAccount } from "@/components/payments/PayoutAccount";
 import { RefundDecision } from "@/components/payments/RefundDecision";
 import { WithdrawalCancel, WithdrawalRequest } from "@/components/payments/Withdrawal";
@@ -28,6 +29,8 @@ import { formatAmount } from "@/lib/billing";
 import { format } from "@/lib/i18n/messages";
 import { paymentsCatalogues } from "@/lib/i18n/payments";
 import { getMessages } from "@/lib/i18n/server";
+import { changeMobileMoneyRequest } from "@/lib/mobile-money-actions";
+import { parseMobileMoney } from "@/lib/mobile-money-request";
 import { PAGE_SIZES, lastPage, pageRange, parsePage } from "@/lib/pagination";
 import {
   OPEN_PAYMENT_STATUSES,
@@ -95,8 +98,9 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
   const takenJoin = (status: PaymentFilter) => (status === "refunded" ? "taken:refunds!inner(status)" : status === "paid" ? "taken:refunds(status)" : null);
   const listColumns = [PAYMENT_COLUMNS, takenJoin(filters.status)].filter(Boolean).join(", ");
 
-  const [summaryRes, activeRes, proposalRes, adminsRes, requestedRes, recentRes, listRes, payoutsRes, invoicesRes, ...countRes] = await Promise.all([
+  const [summaryRes, mobileRes, activeRes, proposalRes, adminsRes, requestedRes, recentRes, listRes, payoutsRes, invoicesRes, ...countRes] = await Promise.all([
     supabase.rpc("admin_payment_summary", { p_months: 6 }),
+    supabase.rpc("admin_mobile_money"),
     supabase.from("school_payout_accounts").select("provider, phone, account_name, confirmed_at, usable_from").eq("status", "active").maybeSingle(),
     supabase
       .from("school_payout_accounts")
@@ -183,6 +187,8 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
       ])
     : [null, null];
 
+  const standing = parseMobileMoney(mobileRes.data);
+
   // A page past the last one is simply empty.
   const outOfRange = listRes.error?.code === "PGRST103";
   const listError = outOfRange ? null : listRes.error;
@@ -215,7 +221,15 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
         }
       />
 
-      {summary.mobileMoney ? null : <Notice tone="info">{p.page.mobileMoneyOff}</Notice>}
+      {standing && standing.state !== "on" ? (
+        <MobileMoneyRequest
+          copy={p.mobileMoney}
+          state={standing.state}
+          asked={standing.askedAt ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: admin.schoolTimezone }).format(new Date(standing.askedAt)) : null}
+          reason={standing.reason}
+          change={changeMobileMoneyRequest}
+        />
+      ) : null}
 
       <section aria-label={p.tiles.label} className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MoneyTile testId="tile-available" label={p.tiles.available} value={<Amount value={summary.balance.available} locale={locale} />} hint={p.tiles.availableHint} tone="ok" />

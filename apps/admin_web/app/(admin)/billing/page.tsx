@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { BillingForm } from "@/components/billing/BillingForm";
+import { MobileMoneyRequest } from "@/components/payments/MobileMoneyRequest";
 import { PlanCard, type PlanCardView } from "@/components/billing/PlanCard";
 import { FlashToast } from "@/components/FlashToast";
 import { BackLink } from "@/components/ui/BackLink";
@@ -12,8 +13,9 @@ import { requireAdmin } from "@/lib/auth";
 import { breakdownLines, formatAmount, schoolBilling, type BillingField } from "@/lib/billing";
 import { format } from "@/lib/i18n/format";
 import { paymentsCatalogues } from "@/lib/i18n/payments";
+import { changeMobileMoneyRequest } from "@/lib/mobile-money-actions";
+import { parseMobileMoney } from "@/lib/mobile-money-request";
 import { planCatalogues } from "@/lib/i18n/plan";
-import { parseSummary } from "@/lib/payments";
 import { getMessages } from "@/lib/i18n/server";
 import { first } from "@/lib/pagination";
 import { trialDaysLeft, type Plan } from "@/lib/plan";
@@ -38,6 +40,9 @@ export default function BillingPage({ searchParams }: { searchParams: SearchPara
     </Suspense>
   );
 }
+
+/** The day mobile money was asked for, at the school. */
+const askedOn = (iso: string | null, locale: string, timeZone: string) => (iso ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone }).format(new Date(iso)) : null);
 
 /** The plan card's words and figures, worked out here so the server and the browser show the same dates. */
 function planView(plan: Plan, period: "month" | "semester", locale: "en" | "fr", timeZone: string): PlanCardView {
@@ -73,14 +78,14 @@ async function Billing({ searchParams }: { searchParams: SearchParams }) {
 
   const supabase = await createClient();
   // The school's billing, and for the fees (ADR 0029): whether mobile money is on, and the saved price's breakdown.
-  const [{ data: school }, summary, breakdown, plan] = await Promise.all([
+  const [{ data: school }, mobile, breakdown, plan] = await Promise.all([
     supabase.from("schools").select("billing_period, price_xaf, installment_plan, currency, fees_paid_by").eq("id", admin.schoolId).maybeSingle(),
-    supabase.rpc("admin_payment_summary", { p_months: 1 }),
+    supabase.rpc("admin_mobile_money"),
     supabase.rpc("price_breakdown", {}),
     loadPlan(),
   ]);
   const current = schoolBilling(school);
-  const money = parseSummary(summary.data);
+  const standing = parseMobileMoney(mobile.data);
   const p = paymentsCatalogues[locale].billing;
   const starts = plan?.chargesFrom ? new Date(`${plan.chargesFrom}T00:00:00Z`) : null;
   const later = starts && starts.getTime() > new Date().getTime() ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(starts) : null;
@@ -101,7 +106,9 @@ async function Billing({ searchParams }: { searchParams: SearchParams }) {
         fees={{
           copy: p,
           feesPaidBy: school?.fees_paid_by === "school" ? "school" : "student",
-          mobileMoney: money.mobileMoney,
+          mobileMoney: standing && standing.state !== "on" ? (
+            <MobileMoneyRequest copy={paymentsCatalogues[locale].mobileMoney} state={standing.state} asked={askedOn(standing.askedAt, locale, admin.schoolTimezone)} reason={standing.reason} change={changeMobileMoneyRequest} />
+          ) : null,
           initial: breakdownLines(breakdown.data ?? []),
           saveFees: saveFeesPaidBy,
           preview: previewBreakdown,
