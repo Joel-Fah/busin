@@ -171,7 +171,7 @@ export function mergeTrail(kept: LatLng[], seen: LatLng[]): LatLng[] {
 }
 
 /** Enough for a whole trip's stops to stay listed. */
-export const KEPT_UPDATES = 25;
+export const KEPT_UPDATES = 60;
 
 /** The trip's updates with `update` first, newest first, at most `KEPT_UPDATES`. */
 export function keepUpdate(updates: BusUpdate[], update: BusUpdate): BusUpdate[] {

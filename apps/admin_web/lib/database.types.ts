@@ -1242,6 +1242,11 @@ isOneToOne: false
 "trip_trail":
 { Args: { "p_trip_id": string }; Returns: Json
                            },
+"trip_updates":
+{ Args: { "p_trip_id": string }; Returns: {
+              "at": string,"kind": string,"stop_id": string,"stop_name": string
+            }[]
+                           },
 "start_trip":
 { Args: { "p_trip_id": string }; Returns: undefined
                            },

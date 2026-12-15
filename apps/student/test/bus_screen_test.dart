@@ -7,6 +7,7 @@ import 'package:busin_ui/busin_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
 
@@ -438,6 +439,40 @@ void main() {
     await tester.tap(find.text('My bus'));
     await tester.pumpAndSettle();
     expect(inStrip(find.text('Following DEMO-101 · Going to school')), findsOneWidget, reason: 'kept while the trip runs');
+  });
+
+  testWidgets('the updates survive closing the app, with what happened meanwhile, and go when the trip ends', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final rig = Rig(active: [activeTrip('t1', 'bus1')]);
+    await openBus(tester, rig);
+    rig.live.emit(position('bus1', 3.90, 11.5, at: noon, speed: 9));
+    await tester.pumpAndSettle();
+
+    // Closed, and opened again: the bus has been at a stop since.
+    rig.live.events['t1'] = [
+      TripEvent(TripEventKind.started, at: noon.subtract(const Duration(minutes: 9))),
+      TripEvent(TripEventKind.atStop, at: noon.subtract(const Duration(minutes: 1)), stopId: 'other', stopName: 'Market'),
+    ];
+    await tester.pumpWidget(const SizedBox());
+    await openBus(tester, rig, size: const Size(1200, 900));
+    expect(find.text('At Market'), findsWidgets);
+    expect(find.text('DEMO-101 started its trip · Going to school'), findsOneWidget);
+    expect(find.textContaining('Following DEMO-101'), findsNothing, reason: 'it only fills an empty list');
+
+    // With the server out of reach, the phone still has its own.
+    rig.live.events.clear();
+    await tester.pumpWidget(const SizedBox());
+    await openBus(tester, rig, size: const Size(1200, 900));
+    expect(find.text('Following DEMO-101 · Going to school'), findsOneWidget);
+
+    // The trip ended while the app was closed: its updates are gone from the phone.
+    rig.history.active
+      ..clear()
+      ..add(activeTrip('t2', 'bus1'));
+    await tester.pumpWidget(const SizedBox());
+    await openBus(tester, rig, size: const Size(1200, 900));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(busUpdatesKey) ?? '', isNot(contains('t1')));
   });
 
   testWidgets('Find me moves the map to the student while Show me is on', (tester) async {

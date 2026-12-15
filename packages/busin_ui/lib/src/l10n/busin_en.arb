@@ -395,6 +395,10 @@
       }
     }
   },
+  "busUpdateTripStarted": "{bus} started its trip · {direction}",
+  "@busUpdateTripStarted": {"placeholders": {"bus": {"type": "String"}, "direction": {"type": "String"}}},
+  "busUpdateLeftCampus": "Left the campus",
+  "busUpdateAtCampus": "At the campus",
   "busUpdateMoving": "Moving again",
   "busUpdateNearMyStop": "Almost at your stop, about {minutes} min away",
   "@busUpdateNearMyStop": {

@@ -274,6 +274,9 @@ const en = {
       signalLost: "No news from the bus for {minutes} min",
       signalBack: "Back in touch with the bus",
       tripEnded: "The trip of {bus} has ended",
+      tripStarted: "{bus} started its trip · {direction}",
+      leftCampus: "Left the campus",
+      atCampus: "At the campus",
     },
     me: {
       show: "Show me",
@@ -754,6 +757,9 @@ const fr: StudentCopy = {
       signalLost: "Pas de nouvelles du bus depuis {minutes} min",
       signalBack: "Le bus donne de nouveau sa position",
       tripEnded: "Le trajet de {bus} est terminé",
+      tripStarted: "{bus} a commencé son trajet · {direction}",
+      leftCampus: "A quitté le campus",
+      atCampus: "Au campus",
     },
     me: {
       show: "Me montrer",

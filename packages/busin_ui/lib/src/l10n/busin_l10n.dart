@@ -1495,6 +1495,24 @@ abstract class BusinL10n {
   /// **'Not moving for {minutes} min'**
   String busUpdateStopped(String minutes);
 
+  /// No description provided for @busUpdateTripStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{bus} started its trip · {direction}'**
+  String busUpdateTripStarted(String bus, String direction);
+
+  /// No description provided for @busUpdateLeftCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'Left the campus'**
+  String get busUpdateLeftCampus;
+
+  /// No description provided for @busUpdateAtCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'At the campus'**
+  String get busUpdateAtCampus;
+
   /// No description provided for @busUpdateMoving.
   ///
   /// In en, this message translates to:

@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:busin_core/busin_core.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/access.dart';
 import '../providers.dart';
 import '../subscription/subscription_providers.dart';
+import '../push/push_providers.dart';
+import 'bus_history.dart';
 import 'bus_updates.dart';
 import 'eta.dart';
 
@@ -126,36 +129,112 @@ int? speedKmh(double? metresPerSecond) {
 /// How often "no signal" is checked between positions.
 const updateTick = Duration(seconds: 15);
 
-/// The short updates of each running trip (bus_updates.dart), newest first, at most [keptUpdates] per trip, with the
-/// detector that keeps track of what the bus did. Kept for the app's life (not the tab's), so switching tabs and coming
-/// back finds them again; a trip's entry goes when it ends, and everything goes on sign-out. Never stored or pushed.
+/// Where the phone's own updates are saved, for the trips still running.
+const busUpdatesKey = 'bus.updates';
+
+/// The short updates this phone noticed on each running trip (bus_updates.dart), newest first, with the detector that
+/// keeps track of what the bus did. Saved on the phone, so closing the app does not lose them; a trip's entry goes when
+/// it ends, and everything goes on sign-out. Never sent.
 class BusUpdateLog extends Notifier<Map<String, List<BusUpdate>>> {
   final _detectors = <String, BusUpdateDetector>{};
+  String? _user;
+  Future<void> _restored = Future.value();
 
   @override
   Map<String, List<BusUpdate>> build() {
     // Another person signed in (or nobody): nothing of the previous one's follows them.
-    ref.watch(authUserIdProvider.select((user) => user.value));
+    final auth = ref.watch(authUserIdProvider.select((user) => (known: user.hasValue, id: user.value)));
     _detectors.clear();
+    _user = auth.id;
+    if (auth.known) _restored = _restore(auth.id);
     return const {};
+  }
+
+  Future<void> _restore(String? userId) async {
+    try {
+      final prefs = await ref.read(sharedPreferencesProvider.future);
+      final saved = userId == null ? const <String, List<BusUpdate>>{} : decodeUpdates(prefs.getString(busUpdatesKey), userId);
+      if (!ref.mounted || _user != userId) return;
+      if (saved.isEmpty) {
+        // Signed out, or somebody else's.
+        if (state.isEmpty) await prefs.remove(busUpdatesKey);
+        return;
+      }
+      state = {
+        ...saved,
+        for (final MapEntry(:key, :value) in state.entries) key: [...value, ...?saved[key]],
+      };
+    } on Object {
+      // Nothing saved can be read: the updates start from here.
+    }
+  }
+
+  Future<void> _save() async {
+    final user = _user;
+    if (user == null) return;
+    try {
+      await _restored;
+      final prefs = await ref.read(sharedPreferencesProvider.future);
+      if (!ref.mounted || _user != user) return;
+      if (state.isEmpty) {
+        await prefs.remove(busUpdatesKey);
+      } else {
+        await prefs.setString(busUpdatesKey, encodeUpdates(user, state));
+      }
+    } on Object {
+      // Not saved: they stay in memory while the app is open.
+    }
   }
 
   /// The detector of [tripId], made with [make] the first time.
   BusUpdateDetector detectorFor(String tripId, BusUpdateDetector Function() make) => _detectors.putIfAbsent(tripId, make);
 
-  void add(String tripId, BusUpdate update) => state = {...state, tripId: [update, ...(state[tripId] ?? const []).take(keptUpdates - 1)]};
+  void add(String tripId, BusUpdate update) {
+    state = {...state, tripId: [update, ...(state[tripId] ?? const []).take(keptUpdates - 1)]};
+    unawaited(_save());
+  }
 
   /// The trip ended: its updates and detector go.
   void forget(String tripId) {
     _detectors.remove(tripId);
-    if (state.containsKey(tripId)) state = {...state}..remove(tripId);
+    if (!state.containsKey(tripId)) return;
+    state = {...state}..remove(tripId);
+    unawaited(_save());
+  }
+
+  /// Drops the trips that ended while the app was closed.
+  Future<void> keepOnly(Set<String> running) async {
+    await _restored;
+    if (!ref.mounted) return;
+    for (final id in [...state.keys]) {
+      if (!running.contains(id)) forget(id);
+    }
   }
 }
 
-/// Enough for a whole trip's stops to stay listed.
-const keptUpdates = 25;
-
 final busUpdateLogProvider = NotifierProvider<BusUpdateLog, Map<String, List<BusUpdate>>>(BusUpdateLog.new);
+
+/// What the server noticed on each running trip, also while the app was closed. Kept for the app's life, so coming back
+/// to the tab shows it at once while it is read again.
+class TripHistory extends Notifier<Map<String, List<TripEvent>>> {
+  @override
+  Map<String, List<TripEvent>> build() {
+    ref.watch(authUserIdProvider.select((user) => user.value));
+    return const {};
+  }
+
+  /// Reads [tripId]'s again. A failure keeps what is known.
+  Future<void> load(String tripId) async {
+    try {
+      final events = await ref.read(livePositionsRepositoryProvider).tripUpdates(tripId);
+      if (ref.mounted && events.isNotEmpty) state = {tripId: events};
+    } on Object {
+      // The phone's own updates still show.
+    }
+  }
+}
+
+final tripHistoryProvider = NotifierProvider<TripHistory, Map<String, List<TripEvent>>>(TripHistory.new);
 
 /// Feeds [busUpdateLogProvider] from one followed bus while My bus shows it: each position, and a check for "no news"
 /// every [updateTick]. Dropped when the tab is hidden (the live position stops with it); the log stays. When the bus
@@ -169,6 +248,16 @@ class BusUpdateFeeder extends Notifier<int> {
   int build() {
     DateTime now() => ref.read(nowProvider)();
     final log = ref.read(busUpdateLogProvider.notifier);
+    // The trip so far: when the tab opens, when another bus is followed, and when the app comes back to the front.
+    void readHistory() => unawaited(ref.read(tripHistoryProvider.notifier).load(key.tripId));
+    Future.microtask(() {
+      if (!ref.mounted) return;
+      readHistory();
+      final running = ref.read(runningBusesProvider).value;
+      if (running != null) unawaited(log.keepOnly({key.tripId, for (final r in running) r.trip.id}));
+    });
+    final lifecycle = AppLifecycleListener(onResume: readHistory);
+    ref.onDispose(lifecycle.dispose);
     // Made with the first position, when the stops are known; kept in the log so a return to the tab carries on.
     BusUpdateDetector detector() => log.detectorFor(
           key.tripId,
@@ -195,7 +284,11 @@ final busUpdateFeederProvider =
     NotifierProvider.autoDispose.family<BusUpdateFeeder, int, ({String busId, String tripId})>(BusUpdateFeeder.new);
 
 /// The updates of one trip, newest first.
-final busUpdatesProvider = Provider.family<List<BusUpdate>, String>((ref, tripId) => ref.watch(busUpdateLogProvider)[tripId] ?? const []);
+final busUpdatesProvider = Provider.autoDispose.family<List<BusUpdate>, String>((ref, tripId) => mergeUpdates(
+      events: ref.watch(tripHistoryProvider.select((all) => all[tripId])) ?? const [],
+      local: ref.watch(busUpdateLogProvider.select((all) => all[tripId])) ?? const [],
+      myStop: ref.watch(myStopProvider).value,
+    ));
 
 /// Asks the map to move to the student (Show me): each new number is one request.
 class FocusMe extends Notifier<int> {

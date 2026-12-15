@@ -812,6 +812,17 @@ class BusinL10nFr extends BusinL10n {
   }
 
   @override
+  String busUpdateTripStarted(String bus, String direction) {
+    return '$bus a commencé son trajet · $direction';
+  }
+
+  @override
+  String get busUpdateLeftCampus => 'A quitté le campus';
+
+  @override
+  String get busUpdateAtCampus => 'Au campus';
+
+  @override
   String get busUpdateMoving => 'Repart';
 
   @override
