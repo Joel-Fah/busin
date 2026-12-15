@@ -11,16 +11,16 @@ import { USSD_CODE, dialLink, type Provider } from "@/lib/student/mobile-money";
 
 const never = () => () => {};
 const ACTION =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border-0 bg-surface-2 px-4 font-sans text-sm font-semibold text-fg no-underline hover:bg-line focus-visible:outline-3 focus-visible:outline-focus";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border-0 px-4 font-sans text-sm font-semibold no-underline focus-visible:outline-3 focus-visible:outline-focus";
 
 /**
  * When the phone never asked for the PIN (a weak network, usually): the operator's code that brings the request back, as
- * pawaPay gives it. An Android phone can dial it from here; an iPhone does not let a page dial such a code, so elsewhere
- * it is copied.
+ * pawaPay gives it. On a phone the main button opens the dialler with the code; copying it stays beside, for an iPhone
+ * that refuses such a code and for someone paying with another phone. A computer can only copy.
  */
 export function UssdHelp({ copy, provider }: { copy: StudentCopy["subscription"]["pay"]["ussd"]; provider: Provider }) {
   const toast = useToast();
-  const android = useSyncExternalStore(never, () => /Android/i.test(navigator.userAgent), () => false);
+  const phone = useSyncExternalStore(never, () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent), () => false);
   const code = USSD_CODE[provider];
   return (
     <div className="flex flex-col gap-3 rounded-md bg-surface p-4" data-testid="ussd-help">
@@ -32,15 +32,17 @@ export function UssdHelp({ copy, provider }: { copy: StudentCopy["subscription"]
         <li>{copy.pin}</li>
         <li>{copy.back}</li>
       </ol>
-      {android ? (
-        <a href={dialLink(provider)} className={ACTION}>
-          <Icon icon={Call02Icon} size={18} />
-          {format(copy.call, { code })}
-        </a>
-      ) : (
+      <div className="flex flex-wrap gap-2">
+        {phone ? (
+          <a href={dialLink(provider)} className={`${ACTION} flex-1 bg-accent text-on-accent hover:bg-accent`}>
+            <Icon icon={Call02Icon} size={18} />
+            {format(copy.call, { code })}
+          </a>
+        ) : null}
         <button
           type="button"
-          className={ACTION}
+          aria-label={format(copy.copy, { code })}
+          className={`${ACTION} bg-surface-2 text-fg hover:bg-line ${phone ? "" : "flex-1"}`}
           onClick={() =>
             void navigator.clipboard.writeText(code).then(
               () => toast(copy.copied, { tone: "ok" }),
@@ -49,9 +51,9 @@ export function UssdHelp({ copy, provider }: { copy: StudentCopy["subscription"]
           }
         >
           <Icon icon={Copy01Icon} size={18} />
-          {format(copy.copy, { code })}
+          {phone ? null : format(copy.copy, { code })}
         </button>
-      )}
+      </div>
     </div>
   );
 }

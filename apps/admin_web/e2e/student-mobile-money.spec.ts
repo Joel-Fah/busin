@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { SEED, createUser, deletePaymentsOf, deleteUser, serviceClient, setMobileMoney, signInBrowser, userClient, type TestUser } from "./support";
+import { BASE_URL, SEED, createUser, deletePaymentsOf, deleteUser, serviceClient, setMobileMoney, signInBrowser, userClient, type TestUser } from "./support";
 
 // Paying by mobile money in the student web app (ADR 0029). The local stack has no pawaPay key, so starting a payment is
 // refused as "not available" and the request stays waiting; a payment that goes through is opened with start_payment as
@@ -109,7 +109,7 @@ test("pays by mobile money by default: the number, its network, the price, then 
   await expect(page.getByLabel("Mobile money number")).toHaveValue("6 77 12 34 56");
 });
 
-test("follows a payment and shows it paid, with its receipt", async ({ page, context }) => {
+test("follows a payment and shows it paid, with its receipt", async ({ page, context, browser }) => {
   const db = serviceClient();
   const { data: sub } = await db.from("subscriptions").select("id").eq("student_id", student.id).single();
   const mine = await userClient(student);
@@ -125,6 +125,14 @@ test("follows a payment and shows it paid, with its receipt", async ({ page, con
   // No prompt on the phone: this network's own code, not the other one's.
   await expect(page.getByTestId("ussd-help")).toContainText("*126#");
   await expect(page.getByTestId("ussd-help")).not.toContainText("#150*50#");
+  await expect(page.getByRole("button", { name: "Copy *126#" })).toBeVisible();
+  // On a phone the code is dialled.
+  const phone = await browser.newContext({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15", viewport: { width: 390, height: 844 } });
+  await signInBrowser(phone, student);
+  const onPhone = await phone.newPage();
+  await onPhone.goto(`${BASE_URL}/app/subscription`);
+  await expect(onPhone.getByRole("link", { name: "Dial *126#" })).toHaveAttribute("href", "tel:*126%23");
+  await phone.close();
   await page.waitForTimeout(1500); // let the live channel join
 
   const txn = `e2e-${tag}`;

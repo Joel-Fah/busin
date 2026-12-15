@@ -87,7 +87,8 @@ void main() {
     expect(find.text('Check your phone'), findsOneWidget);
     // No prompt on the phone: the operator's own code, not the other one's.
     expect(find.text('1. On the phone that pays, dial *126#'), findsOneWidget);
-    expect(find.text('Dial *126#'), findsOneWidget);
+    expect(find.widgetWithText(BusinButton, 'Dial *126#'), findsOneWidget);
+    expect(find.byTooltip('Copy *126#'), findsOneWidget);
 
     payments.finish('pay1', PaymentStatus.completed);
     await settle(tester);

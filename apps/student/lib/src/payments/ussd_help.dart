@@ -6,7 +6,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// When the phone never asked for the PIN (a weak network, usually): the operator's code that brings the request back.
-/// An Android phone opens its dialler with the code; an iPhone does not let an app dial such a code, so it is copied.
+/// Dial opens the phone's dialler with the code, so the student only presses call; it is copied where that is refused.
 class UssdHelp extends StatelessWidget {
   const UssdHelp({super.key, required this.operator});
 
@@ -17,20 +17,17 @@ class UssdHelp extends StatelessWidget {
     final l10n = BusinL10n.of(context);
     final p = BusinPalette.of(context);
     final text = Theme.of(context).textTheme;
-    final dials = Theme.of(context).platform == TargetPlatform.android;
 
     Future<void> copy() async {
       await Clipboard.setData(ClipboardData(text: operator.ussd));
       if (context.mounted) BusinToast.show(context, l10n.payUssdCopied, tone: ToastTone.success);
     }
 
-    Future<void> act() async {
-      if (dials) {
-        try {
-          if (await launchUrl(operator.dialUri)) return;
-        } on PlatformException {
-          // No dialler on this device (a tablet): the code is copied instead.
-        }
+    Future<void> dial() async {
+      try {
+        if (await launchUrl(operator.dialUri)) return;
+      } on PlatformException {
+        // No dialler on this device (a tablet), or it refuses the code: it is copied instead.
       }
       await copy();
     }
@@ -51,13 +48,18 @@ class UssdHelp extends StatelessWidget {
             step(2, l10n.payUssdPin),
             step(3, l10n.payUssdBack),
             const SizedBox(height: BusinSpace.x2),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: act,
-                icon: HugeIcon(icon: dials ? HugeIcons.strokeRoundedCall02 : HugeIcons.strokeRoundedCopy01, size: 18, color: p.fg),
-                label: Text(dials ? l10n.payUssdCall(operator.ussd) : l10n.payUssdCopy(operator.ussd)),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: BusinButton(label: l10n.payUssdCall(operator.ussd), icon: HugeIcons.strokeRoundedCall02, expand: true, onPressed: dial),
+                ),
+                const SizedBox(width: BusinSpace.x2),
+                IconButton(
+                  tooltip: l10n.payUssdCopy(operator.ussd),
+                  onPressed: copy,
+                  icon: HugeIcon(icon: HugeIcons.strokeRoundedCopy01, size: 20, color: p.fg),
+                ),
+              ],
             ),
           ],
         ),
