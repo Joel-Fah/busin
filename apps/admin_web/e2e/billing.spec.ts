@@ -73,7 +73,7 @@ test("while billing is not set, the overview asks for it first, and the Billing 
 test("a semester price splits into the plan's parts as it is typed", async ({ page, context }) => {
   await signInBrowser(context, admin);
   await page.goto("/billing");
-  await expect(page.getByLabel("Per semester")).toBeChecked();
+  await expect(page.getByRole("radio", { name: /^Per semester/ })).toBeChecked();
   await page.getByLabel("Price of one period, in XAF").fill("30001");
   await expect(page.getByTestId("billing-preview")).toHaveText("Students pay 12,000 XAF, 9,000 XAF, 9,001 XAF.");
 });

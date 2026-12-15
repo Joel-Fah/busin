@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/auth";
-import { MAX_PRICE, billingSaveError, breakdownLines, parseBillingForm } from "@/lib/billing";
+import { MAX_PRICE, billingSaveError, breakdownLines, parseBillingForm, type BillingPeriod, type BreakdownLine } from "@/lib/billing";
 import { isFeesPaidBy } from "@/lib/payments";
 import { SCHOOL_TERMS_VERSION } from "@/lib/school";
 import { createClient } from "@/lib/supabase/server";
@@ -49,17 +49,16 @@ export async function acceptBilling(): Promise<{ ok: true } | { ok: false; error
   return { ok: true };
 }
 
-export type BreakdownLine = { method: string; studentPays: number; businCharge: number; transactionCost: number; schoolReceives: number };
-
 /**
  * What a price would mean per way of paying, before it is saved: the database works it out (`price_breakdown` with the
- * typed price), so the portal never repeats the fee rules. Null when the price is not one the database takes.
+ * typed price and the chosen period), so the portal never repeats the fee rules. Null when the price is not one the database takes.
  */
-export async function previewBreakdown(price: number): Promise<BreakdownLine[] | null> {
+export async function previewBreakdown(price: number, period: BillingPeriod): Promise<BreakdownLine[] | null> {
   await requireAdmin();
   if (!Number.isInteger(price) || price < 1 || price > MAX_PRICE) return null;
+  if (period !== "semester" && period !== "month") return null;
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("price_breakdown", { p_price: price });
+  const { data, error } = await supabase.rpc("price_breakdown", { p_price: price, p_period: period });
   if (error || !data) return null;
   return breakdownLines(data);
 }

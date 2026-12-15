@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { billingSaveError, formatAmount, parseBillingForm, partsAttention, schoolBilling, splitAmount, daysLeft, installmentDueDates, installmentsFit, minDaysFor } from "./billing";
+import { billingSaveError, formatAmount, parseBillingForm, partsAttention, schoolBilling, schoolReceives, splitAmount, daysLeft, installmentDueDates, installmentsFit, minDaysFor } from "./billing";
 
 function form(values: Record<string, string>): FormData {
   const data = new FormData();
@@ -79,5 +79,21 @@ describe("installments follow the student's start", () => {
     expect(installmentsFit("50-50", "2026-12-02", start, end)).toBe(true);
     expect(installmentsFit("50-50", "2026-12-03", start, end)).toBe(false);
     expect(installmentsFit("40-30-30", "2026-12-02", start, end)).toBe(false);
+  });
+});
+
+describe("schoolReceives", () => {
+  const line = (method: string, receives: number) => ({ method, studentPays: 20000, businCharge: 2000, transactionCost: 0, schoolReceives: receives });
+
+  it("is one figure when every way of paying leaves the same", () => {
+    expect(schoolReceives([line("receipt", 18000), line("MTN_MOMO_CMR", 18000)], 20000)).toEqual([{ method: null, amount: 18000, charge: 2000, fee: 0 }]);
+  });
+
+  it("is one per way otherwise, with the mobile money fee the school pays", () => {
+    expect(schoolReceives([line("receipt", 18000), line("MTN_MOMO_CMR", 17390)], 20000)).toEqual([
+      { method: "receipt", amount: 18000, charge: 2000, fee: 0 },
+      { method: "MTN_MOMO_CMR", amount: 17390, charge: 2000, fee: 610 },
+    ]);
+    expect(schoolReceives([], 20000)).toEqual([]);
   });
 });

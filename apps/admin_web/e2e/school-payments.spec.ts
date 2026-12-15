@@ -163,6 +163,9 @@ test("Billing: who pays the mobile money fee is saved, and the breakdown follows
   const receiptRow = breakdown.getByRole("row", { name: /Receipt/ });
   await expect(receiptRow).toContainText(`${receipt.student_pays.toLocaleString("en")} XAF`);
   await expect(receiptRow).toContainText(`${receipt.school_receives.toLocaleString("en")} XAF`);
+  // What the school receives is under the price and beside Save too.
+  await expect(page.getByTestId("you-receive")).toContainText(`${receipt.school_receives.toLocaleString("en")} XAF`);
+  await expect(page.getByTestId("billing-receive")).toContainText(`${receipt.school_receives.toLocaleString("en")} XAF`);
   const mtn = expected!.find((r) => r.method === "MTN_MOMO_CMR");
   if (mtn) await expect(breakdown.getByRole("row", { name: /MTN Mobile Money/ })).toContainText(`${mtn.student_pays.toLocaleString("en")} XAF`);
 

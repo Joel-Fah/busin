@@ -88,7 +88,8 @@ school portal, platform console, legal texts). The local database has the paymen
 - Done: free trial, accepting billing and the pause for a late invoice (#585, owner 2026-12-15): ADR 0029 point 13,
   migration `20261215160000_free_trial.sql` (local only), a plan card on Billing, notices, locked Insights, the settings
   and a switch per school in the console, school terms (version 2026-12-15, unreleased). Existing schools are not on a
-  trial. Reminders are notices in the portal only. After a trial, BusIn still switches mobile money on itself.
+  trial. Under the price, Billing shows what the school receives per student, charge included even during a trial
+  (`20261215170000_breakdown_period.sql`). Reminders are notices in the portal only. After a trial, BusIn still switches mobile money on itself.
 - `dev` merged in again on 2026-12-15 (#582 trip home alerts, #583 lasting bus updates, #584 who is on board).
 - `dev` merged in again on 2026-11-27 (up to release #577: bus map, stop alerts, gender, web My bus, trips ending by
   themselves); all suites pass.

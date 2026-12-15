@@ -37,6 +37,16 @@ test("a running trial shows its limits, locks Insights and refuses a second bus"
   await expect(card).toContainText("2,000 XAF per approved student, per semester");
   await expect(page.getByTestId("plan-notice")).toHaveCount(0);
 
+  // The price already says what is left after the trial, and follows the period before it is saved.
+  const receive = page.getByTestId("you-receive");
+  await expect(receive).toContainText("18,000 XAF");
+  await expect(receive).toContainText("This is after your free trial.");
+  await page.getByRole("radio", { name: /month/i }).first().check();
+  await expect(receive).toContainText("19,000 XAF");
+  await expect(page.getByTestId("billing-receive")).toHaveText("You receive 19,000 XAF per student.");
+  await page.getByLabel("Price of one period, in XAF").fill("900");
+  await expect(receive).toContainText("At this price nothing is left for your school.");
+
   await page.goto("/insights");
   await expect(page.getByTestId("insights-locked")).toBeVisible();
 

@@ -1,20 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { Card } from "@/components/ui/Card";
 import { Radio } from "@/components/ui/Choice";
 import { Notice } from "@/components/ui/Notice";
 import { useToast } from "@/components/ui/Toast";
-import { formatAmount } from "@/lib/billing";
+import { formatAmount, type BreakdownLine } from "@/lib/billing";
 import { format } from "@/lib/i18n/messages";
 import type { PaymentsCopy } from "@/lib/i18n/payments";
 import type { FeesPaidBy } from "@/lib/payments";
 
 import { PriceBreakdown } from "./PriceBreakdown";
-
-type Line = { method: string; studentPays: number; businCharge: number; transactionCost: number; schoolReceives: number };
 
 type Props = {
   copy: PaymentsCopy["billing"];
@@ -24,41 +22,23 @@ type Props = {
   period: "semester" | "month";
   feesPaidBy: FeesPaidBy;
   mobileMoney: boolean;
-  /** The breakdown of the saved price, worked out with the page. */
-  initial: Line[];
+  /** What the typed price means, from the database (usePriceBreakdown). */
+  lines: BreakdownLine[] | null;
+  loading: boolean;
+  failed: boolean;
+  /** Asks again, once the choice is saved. */
+  refresh: () => void;
   saveFees: (who: string) => Promise<{ ok: boolean }>;
-  preview: (price: number) => Promise<Line[] | null>;
 };
 
 /**
  * Who pays the fees, beside the price (ADR 0029), and what the typed price means per way of paying. The choice is saved
- * as soon as it is made, because the breakdown follows the saved choice; the breakdown asks the database again a moment
- * after the price stops changing, so the portal never repeats the fee rules.
+ * as soon as it is made, because the breakdown follows the saved choice.
  */
-export function FeesAndBreakdown({ copy, locale, price, period, feesPaidBy, mobileMoney, initial, saveFees, preview }: Props) {
+export function FeesAndBreakdown({ copy, locale, price, period, feesPaidBy, mobileMoney, lines, loading, failed, refresh, saveFees }: Props) {
   const toast = useToast();
   const [who, setWho] = useState<FeesPaidBy>(feesPaidBy);
-  const [lines, setLines] = useState<Line[] | null>(initial);
-  const [failed, setFailed] = useState(false);
   const [saving, startSaving] = useTransition();
-  const [loading, setLoading] = useState(false);
-  const [version, setVersion] = useState(0);
-  const latest = useRef(0);
-
-  // A moment after the price stops changing (or the choice is saved), ask the database what it means.
-  useEffect(() => {
-    if (price === null) return;
-    const ask = ++latest.current;
-    const timer = window.setTimeout(async () => {
-      setLoading(true);
-      const answer = await preview(price);
-      if (ask !== latest.current) return;
-      setLoading(false);
-      setFailed(answer === null);
-      if (answer) setLines(answer);
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [price, version, preview]);
 
   const choose = (next: FeesPaidBy) => {
     if (next === who) return;
@@ -72,7 +52,7 @@ export function FeesAndBreakdown({ copy, locale, price, period, feesPaidBy, mobi
         return;
       }
       toast(format(copy.saved, { who: copy.savedWho[next] }), { tone: "ok" });
-      setVersion((v) => v + 1);
+      refresh();
     });
   };
 

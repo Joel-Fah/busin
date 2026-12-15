@@ -122,14 +122,18 @@ export function installmentErrorKey(code: string | undefined, message?: string):
   return "generic";
 }
 
+export type BreakdownLine = { method: string; studentPays: number; businCharge: number; transactionCost: number; schoolReceives: number };
+
+/** What the school receives from one student: once when every way of paying gives the same, otherwise per way. */
+export type Receives = { method: string | null; amount: number; charge: number; fee: number };
+
+export function schoolReceives(lines: readonly BreakdownLine[], price: number): Receives[] {
+  const each = lines.map((l) => ({ method: l.method, amount: l.schoolReceives, charge: l.businCharge, fee: price - l.businCharge - l.schoolReceives }));
+  return each.length > 0 && each.every((l) => l.amount === each[0].amount) ? [{ ...each[0], method: null }] : each;
+}
+
 /** The database's price breakdown rows (`price_breakdown`), in the order a school reads them: the receipt, then each operator. */
-export function breakdownLines(rows: { method: string; student_pays: number; busin_charge: number; transaction_cost: number; school_receives: number }[]): {
-  method: string;
-  studentPays: number;
-  businCharge: number;
-  transactionCost: number;
-  schoolReceives: number;
-}[] {
+export function breakdownLines(rows: { method: string; student_pays: number; busin_charge: number; transaction_cost: number; school_receives: number }[]): BreakdownLine[] {
   const order = ["receipt", "MTN_MOMO_CMR", "ORANGE_CMR"];
   const rank = (method: string) => (order.includes(method) ? order.indexOf(method) : order.length);
   return [...rows]

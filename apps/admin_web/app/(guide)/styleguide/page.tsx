@@ -21,7 +21,9 @@ import {
 
 import { PlanNotice } from "@/components/billing/PlanNotice";
 import { PlanParts } from "@/components/billing/PlanParts";
+import { paymentsCatalogues } from "@/lib/i18n/payments";
 import { PriceBreakdown } from "@/components/billing/PriceBreakdown";
+import { YouReceive } from "@/components/billing/YouReceive";
 import { Amount } from "@/components/ui/Amount";
 import { BarTable } from "@/components/ui/BarTable";
 import { TrendChip } from "@/components/ui/TrendChip";
@@ -910,6 +912,19 @@ async function Styleguide() {
           />
         </div>
         <p className="mt-3 max-w-2xl text-sm text-muted">{note("Plan with BusIn")}</p>
+
+        <h3 className="mt-8 mb-3 text-lg font-bold">You receive</h3>
+        <YouReceive
+          copy={paymentsCatalogues.en.billing}
+          locale="en"
+          price={20000}
+          period="semester"
+          receives={[
+            { method: "receipt", amount: 18000, charge: 2000, fee: 0 },
+            { method: "MTN_MOMO_CMR", amount: 17390, charge: 2000, fee: 610 },
+          ]}
+        />
+        <p className="mt-3 max-w-2xl text-sm text-muted">{note("You receive")}</p>
 
         <h3 className="mt-8 mb-3 text-lg font-bold">Price breakdown</h3>
         <PriceBreakdown

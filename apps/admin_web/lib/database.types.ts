@@ -1544,7 +1544,7 @@ isOneToOne: false
             }[]
                            },
 "price_breakdown":
-{ Args: { "p_fees_paid_by"?: string,"p_price"?: number }; Returns: {
+{ Args: { "p_fees_paid_by"?: string,"p_period"?: string,"p_price"?: number }; Returns: {
               "busin_charge": number,"method": string,"school_receives": number,"student_pays": number,"transaction_cost": number
             }[]
                            },

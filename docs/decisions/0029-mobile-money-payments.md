@@ -98,6 +98,8 @@ payment.
       the due date, new approvals by receipt pause until it is paid. Approved students keep riding, and requests paid by
       mobile money are still approved, as that money passes through BusIn. This is what makes a school that only takes
       receipts pay.
+    - Where a school sets its price, Billing shows what it receives from each student, for the period being chosen and
+      with BusIn's charge even while a trial or a later start keeps it at nothing today.
     - The rules are triggers, so no client can get round them. Reminders are notices in the portal only, no email yet.
 
 ## Consequences

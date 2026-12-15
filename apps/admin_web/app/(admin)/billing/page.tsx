@@ -82,6 +82,8 @@ async function Billing({ searchParams }: { searchParams: SearchParams }) {
   const current = schoolBilling(school);
   const money = parseSummary(summary.data);
   const p = paymentsCatalogues[locale].billing;
+  const starts = plan?.chargesFrom ? new Date(`${plan.chargesFrom}T00:00:00Z`) : null;
+  const later = starts && starts.getTime() > new Date().getTime() ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(starts) : null;
 
   return (
     <>
@@ -103,6 +105,7 @@ async function Billing({ searchParams }: { searchParams: SearchParams }) {
           initial: breakdownLines(breakdown.data ?? []),
           saveFees: saveFeesPaidBy,
           preview: previewBreakdown,
+          chargeNote: plan?.trial ? p.receiveTrial : later ? format(p.receiveLater, { date: later }) : null,
         }}
       />
     </>

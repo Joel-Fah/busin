@@ -360,6 +360,10 @@ export const COMPONENT_NOTES: { name: string; note: string }[] = [
     note: "The school's plan on Billing: a chip for where it stands, the free trial's two limits as figures, what the trial leaves out in plain words, BusIn's charge, and Accept billing behind a dialog that says what it costs. Elsewhere in the portal a notice (PlanNotice) shows only when an administrator has something to do: an invoice near or past its date, approvals paused, or a trial ending or over.",
   },
   {
+    name: "You receive",
+    note: "Right under a price a school types: what it receives from one student in large figures, with what was taken off in words. One figure when every way of paying gives the same, otherwise one per way. A note says when BusIn's charge does not apply yet, and a warning when nothing is left. The same amount is repeated beside Save.",
+  },
+  {
     name: "Price breakdown",
     note: "What a price means per way of paying: what the student pays, BusIn's charge, the transfer cost and what the school receives, figures right-aligned and the last column bold. Worked out by the database as the price is typed, never by the portal.",
   },

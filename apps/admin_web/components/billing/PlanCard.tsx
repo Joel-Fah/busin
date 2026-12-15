@@ -62,7 +62,7 @@ export function PlanCard({ copy, plan, accept }: Props) {
           <h2 id="plan-title" className="m-0 text-xl font-bold">
             {copy.title}
           </h2>
-          <Chip tone={plan.state === "over" ? "warn" : plan.state === "trial" ? "info" : "ok"}>{plan.state === "over" ? copy.overChip : plan.state === "trial" ? copy.trialChip : copy.activeChip}</Chip>
+          {onTrial || plan.chargedSince ? <Chip tone={plan.state === "over" ? "warn" : plan.state === "trial" ? "info" : "ok"}>{plan.state === "over" ? copy.overChip : plan.state === "trial" ? copy.trialChip : copy.activeChip}</Chip> : null}
         </div>
 
         {onTrial ? (

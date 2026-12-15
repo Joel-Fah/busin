@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(65);
 
 -- The free trial, its limits, accepting billing, and approvals paused for a late invoice (ADR 0029, point 13).
 
@@ -47,6 +47,9 @@ select is(private.mobile_money_enabled(current_setting('test.s')::uuid), false, 
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"a9100000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select is((select count(*)::int from public.price_breakdown()), 1, 'so the price has no line for it');
+select is((select school_receives from public.price_breakdown(20000, null, 'semester')), 18000, 'a price tried in the trial shows what is left once BusIn charges');
+select is((select school_receives from public.price_breakdown(20000, null, 'month')), 19000, 'for the period being chosen, before it is saved');
+select is((select busin_charge from public.price_breakdown(20000, null, 'year')), 2000, 'an unknown period is the school''s own');
 select lives_ok($$insert into public.buses (school_id, plate, capacity) values (current_setting('test.s')::uuid, 'LT 100 AA', 30)$$, 'one bus');
 select throws_ok($$insert into public.buses (school_id, plate, capacity) values (current_setting('test.s')::uuid, 'LT 200 AA', 30)$$, '55000', 'trial_buses', 'not two');
 select lives_ok($$select public.admin_set_user_role('a9100000-0000-4000-8000-0000000000c1', 'staff')$$, 'a member of staff');
