@@ -49,9 +49,12 @@ export type PlatformPayments = {
   owedBySchools: number;
   bookBalance: number;
   wallet: WalletReading | null;
+  /** What the wallet can still pay: its last reading, less what is already on its way. */
+  walletFree: number;
+  withdrawals: { count: number; amount: number };
   topSchools: { id: string; name: string; volume: number; payments: number }[];
   operators: OperatorFigures[];
-  attention: { payments: number; refunds: number; payoutsFailed: number; payoutAccountsWaiting: number };
+  attention: { payments: number; refunds: number; payoutsFailed: number; payoutAccountsWaiting: number; withdrawalsDue: number };
 };
 
 /** Reads `platform_payments_overview`'s answer defensively: anything missing is zero or nothing. Months oldest first. */
@@ -59,6 +62,7 @@ export function parsePlatformPayments(json: unknown): PlatformPayments {
   const root = obj(json) ?? {};
   const wallet = obj(root.wallet);
   const attention = obj(root.attention) ?? {};
+  const withdrawals = obj(root.withdrawals) ?? {};
   return {
     months: list(root.months).flatMap((m) => {
       const month = str(m.month);
@@ -85,6 +89,8 @@ export function parsePlatformPayments(json: unknown): PlatformPayments {
     owedBySchools: int(root.owed_by_schools),
     bookBalance: int(root.book_balance),
     wallet: wallet && str(wallet.taken_at) ? { balance: int(wallet.balance_xaf), book: int(wallet.book_xaf), takenAt: String(wallet.taken_at) } : null,
+    walletFree: int(root.wallet_free),
+    withdrawals: { count: int(withdrawals.count), amount: int(withdrawals.amount_xaf) },
     topSchools: list(root.top_schools).flatMap((s) =>
       isUuid(s.id) ? [{ id: s.id, name: str(s.name) ?? "", volume: int(s.volume), payments: int(s.payments) }] : [],
     ),
@@ -98,6 +104,7 @@ export function parsePlatformPayments(json: unknown): PlatformPayments {
       refunds: int(attention.refunds),
       payoutsFailed: int(attention.payouts_failed),
       payoutAccountsWaiting: int(attention.payout_accounts_waiting),
+      withdrawalsDue: int(attention.withdrawals_due),
     },
   };
 }
@@ -135,7 +142,7 @@ export function walletGap(reading: { balance: number; book: number }): { gap: nu
 
 // ---------------------------------------------------------------- alerts
 
-export const ALERT_KINDS = ["payment", "refund", "payout", "payout_account"] as const;
+export const ALERT_KINDS = ["payment", "refund", "payout", "payout_account", "withdrawal"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 export type PaymentAlert = { kind: AlertKind; id: string; schoolId: string; schoolName: string; amount: number | null; status: string; code: string | null; at: string };
@@ -160,6 +167,58 @@ export function parseAlerts(rows: unknown): PaymentAlert[] {
   });
 }
 
+// ---------------------------------------------------------------- withdrawals
+
+export type Withdrawal = {
+  id: string;
+  schoolId: string;
+  schoolName: string;
+  amount: number;
+  /** Asked for and to decide, or sent and failed, which can be sent again. */
+  failed: boolean;
+  failureCode: string | null;
+  requestedAt: string;
+  requestedBy: string | null;
+  dueAt: string | null;
+  /** How near its date is: past it, within 3 days, or later. */
+  urgency: "late" | "soon" | "later";
+  provider: string | null;
+  phoneMasked: string | null;
+  accountName: string | null;
+  /** Set while the number is new and still in its 7 days: it cannot be released before. */
+  numberFrom: string | null;
+};
+
+const SOON_MS = 3 * 86_400_000;
+
+/** Reads `platform_withdrawals`' rows, in the order given. */
+export function parseWithdrawals(rows: unknown, now: Date): Withdrawal[] {
+  return list(rows).flatMap((r) => {
+    if (!isUuid(r.id) || !isUuid(r.school_id)) return [];
+    const dueAt = str(r.due_at);
+    const left = dueAt ? Date.parse(dueAt) - now.getTime() : Infinity;
+    const usable = str(r.usable_from);
+    return [
+      {
+        id: r.id,
+        schoolId: r.school_id,
+        schoolName: str(r.school_name) ?? "",
+        amount: int(r.amount_xaf),
+        failed: r.status === "failed",
+        failureCode: str(r.failure_code),
+        requestedAt: str(r.requested_at) ?? "",
+        requestedBy: str(r.requested_by_name),
+        dueAt,
+        urgency: left < 0 ? ("late" as const) : left < SOON_MS ? ("soon" as const) : ("later" as const),
+        provider: str(r.provider),
+        phoneMasked: str(r.phone_masked),
+        accountName: str(r.account_name),
+        numberFrom: usable && Date.parse(usable) > now.getTime() ? usable : null,
+      },
+    ];
+  });
+}
+
 // ---------------------------------------------------------------- settings
 
 export type ProviderOperation = "deposit" | "payout" | "refund";
@@ -175,6 +234,7 @@ export type PaymentSettings = {
   student_fee_allowed: boolean;
   hold_days: number;
   payout_min_xaf: number;
+  payout_days: number;
   charge_semester_xaf: number;
   charge_month_xaf: number;
   max_starts_per_hour: number;
@@ -191,6 +251,7 @@ export const SETTING_RULES: Record<SettingKey, { kind: "percent" | "xaf" | "coun
   student_fee_allowed: { kind: "flag", min: 0, max: 1 },
   hold_days: { kind: "count", min: 0, max: 60 },
   payout_min_xaf: { kind: "xaf", min: 0, max: MAX_AMOUNT },
+  payout_days: { kind: "count", min: 1, max: 60 },
   charge_semester_xaf: { kind: "xaf", min: 0, max: MAX_AMOUNT },
   charge_month_xaf: { kind: "xaf", min: 0, max: MAX_AMOUNT },
   max_starts_per_hour: { kind: "count", min: 1, max: 60 },
@@ -210,6 +271,7 @@ const DEFAULTS: PaymentSettings = {
   student_fee_allowed: true,
   hold_days: 7,
   payout_min_xaf: 5000,
+  payout_days: 14,
   charge_semester_xaf: 0,
   charge_month_xaf: 0,
   max_starts_per_hour: 6,
@@ -497,7 +559,7 @@ export function parseWalletMovement(formData: FormData): { ok: true; value: { ki
 
 // ---------------------------------------------------------------- refusals
 
-export const PAYMENT_ERRORS = ["not_allowed", "bad_setting", "bad_cost", "bad_movement", "not_found", "not_proposed", "no_school", "generic"] as const;
+export const PAYMENT_ERRORS = ["not_allowed", "bad_setting", "bad_cost", "bad_movement", "not_found", "not_proposed", "no_school", "generic", "not_requested", "not_failed", "already_open", "no_number", "number_waiting", "wallet_low", "balance_short", "reason_required", "reason_too_short", "reason_too_long"] as const;
 export type PlatformPaymentError = (typeof PAYMENT_ERRORS)[number];
 
 /** Maps a database refusal of a console payments function to a message key. */

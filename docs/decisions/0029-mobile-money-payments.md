@@ -41,8 +41,8 @@ payment.
      of the school's share.
 
    BusIn holds the money in its pawaPay wallet. The school's share is written to its ledger (`school_ledger`, one signed
-   row per movement, never edited), available after a hold (7 days). Each week the available balance is paid out to the
-   school's confirmed payout number. A negative balance (a school paid only by receipts, or a refund after a payout) is
+   row per movement, never edited), available after a hold (7 days). The school asks for a withdrawal (point 12), paid to
+   its confirmed payout number. A negative balance (a school paid only by receipts, or a refund after a payout) is
    what the school owes: it is taken from later payments, or invoiced monthly and paid from the portal with the cost of
    collecting it on top.
 6. **Refunds.** System errors are refunded in full, fee included, at BusIn's cost. Otherwise the school decides on a
@@ -65,6 +65,19 @@ payment.
     forbid surcharging end users (Appendix 1, 3.5.1), and the mobile money fee could read as one. Until pawaPay confirms
     in writing that it may stand, the platform can withhold it (`student_fee_allowed`): schools that chose students then
     still pass BusIn's charge on (it applies to every way of paying) but bear the transfer costs.
+
+12. **Withdrawals on request** (owner, 2026-12-15; replaces the payout of the whole balance every Monday). An
+    administrator asks for an amount between the minimum and the available balance, and is told the date it is paid by:
+    14 days, a platform setting (`payout_days`), because BusIn may itself wait on pawaPay for the funds. A date already
+    given does not move. One request at a time per school.
+    - The amount leaves the balance when asked for, so it cannot be spent twice, and comes back if the request is
+      cancelled by the school (until it is released), declined by BusIn with a reason, or fails.
+    - BusIn releases each request from the console. The database refuses when the wallet (its last reading, moved by the
+      books since, less what is on its way) cannot pay it, when a new payout number is still in its 7 days, or when
+      refunds since then left the school owing. It goes to the number in use at the release.
+    - A failed payout is sent again as a new one, as pawaPay knows a payout by its id, with the first date.
+    - The console warns 3 days before a date and when it is past. Money asked for counts as held for schools.
+    - With the 7-day hold, a student's payment can reach the school at most about three weeks after it is made.
 
 ## Consequences
 - The receipt flow is unchanged; mobile money is one more way to reach the same approved subscription.

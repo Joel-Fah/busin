@@ -206,7 +206,7 @@ test("an operator's rate is changed, confirmed, and put back", async ({ context,
   expect((await readSettings()).rates).toEqual(start.rates);
 
   // A value out of range is refused at its field, before anything is sent.
-  await form.getByLabel("Hold before a payment is paid out (days)").fill("90");
+  await form.getByLabel("Hold before a payment can be withdrawn (days)").fill("90");
   await page.getByTestId("settings-save").click();
   await expect(form.getByText("Check this value.")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Save these changes?" })).toHaveCount(0);
@@ -302,6 +302,59 @@ test("a payout number waiting at a school with one administrator is confirmed fr
   await page.goto(`/platform/schools/${schoolId}`);
   await expect(page.getByTestId("school-payout-number")).toContainText("+2376*****456");
   await expect(page.getByTestId("school-payout-number")).toContainText("E2E Pay Transport");
+});
+
+test("a withdrawal is declined with a reason, then one is released, fails and is sent again", async ({ context, page }) => {
+  const db = serviceClient();
+  const school = await userClient(soleAdmin);
+  const ledger = await db.from("school_ledger").insert({ school_id: schoolId, kind: "adjustment", amount_xaf: 50000, note: `e2e-out-${tag}`, available_at: new Date(Date.now() - 60_000).toISOString() });
+  expect(ledger.error).toBeNull();
+  // Money in the wallet, removed with this owner's other movements at the end.
+  const platform = await userClient(owner);
+  const topUp = await platform.rpc("platform_add_wallet_movement", { p_kind: "top_up", p_amount_xaf: 9_000_000, p_note: `e2e-out-${tag}` });
+  expect(topUp.error).toBeNull();
+
+  const first = await school.rpc("admin_request_withdrawal", { p_amount_xaf: 40000 });
+  expect(first.error).toBeNull();
+  await signInBrowser(context, owner);
+  await page.goto("/platform/payments");
+  const list = page.getByTestId("withdrawals");
+  const row = list.locator(`[data-school="${schoolId}"]`);
+  await expect(row).toContainText(money(40000));
+  await expect(row).toContainText("Waiting");
+  await expect(row).toContainText("Pay by");
+  await expect(list.getByTestId("withdrawals-total")).toContainText("The wallet can pay");
+
+  await row.getByRole("button", { name: "Decline" }).click();
+  const decline = page.getByRole("dialog", { name: `Decline the withdrawal of ${schoolName}?` });
+  await decline.getByLabel("Reason", { exact: true }).fill("The school asked for a smaller amount.");
+  await decline.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByText("Withdrawal declined.")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  const { data: declined } = await db.from("payouts").select("status, decline_reason").eq("id", first.data as string).single();
+  expect(declined).toEqual({ status: "declined", decline_reason: "The school asked for a smaller amount." });
+
+  const second = await school.rpc("admin_request_withdrawal", { p_amount_xaf: 30000 });
+  expect(second.error).toBeNull();
+  await page.reload();
+  await row.getByRole("button", { name: "Release" }).click();
+  const release = page.getByRole("dialog", { name: `Release ${money(30000)} to ${schoolName}?` });
+  await expect(release).toContainText("+2376*****456");
+  await release.getByRole("button", { name: "Release" }).click();
+  await expect(page.getByText("Withdrawal released.")).toBeVisible();
+  await expect(row).toHaveCount(0);
+
+  // pawaPay's refusal, as the reconciler applies it.
+  const settled = await db.rpc("settle_payout", { p_id: second.data as string, p_status: "REJECTED", p_failure_code: "RECIPIENT_NOT_FOUND" });
+  expect(settled.error).toBeNull();
+  await page.reload();
+  await expect(row).toContainText("Failed: RECIPIENT_NOT_FOUND");
+  await row.getByRole("button", { name: "Send again" }).click();
+  await page.getByRole("dialog", { name: `Send ${money(30000)} to ${schoolName} again?` }).getByRole("button", { name: "Send again" }).click();
+  await expect(page.getByText("Payout sent again.")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  const { data: again } = await db.from("payouts").select("status, amount_xaf").eq("retry_of", second.data as string).single();
+  expect(again).toEqual({ status: "queued", amount_xaf: 30000 });
 });
 
 test("a school admin cannot open it", async ({ context, page }) => {

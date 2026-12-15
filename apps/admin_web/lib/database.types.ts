@@ -279,14 +279,14 @@ isOneToOne: false
                   ]
                 },"notification_preferences": {
                   Row: {
-                    "boarding_messages_on": boolean,"bus_near_minutes": number,"bus_near_on": boolean,"evening_on": boolean,"evening_time": string,"morning_on": boolean,"morning_time": string,"riding_days": number,"school_id": string,"updated_at": string,"user_id": string
+                    "boarding_messages_on": boolean,"bus_near_minutes": number,"bus_near_on": boolean,"evening_on": boolean,"evening_time": string,"morning_on": boolean,"morning_time": string,"riding_days": number,"school_id": string,"stop_alerts_on": boolean,"trip_started_on": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "boarding_messages_on"?: boolean,"bus_near_minutes"?: number,"bus_near_on"?: boolean,"evening_on"?: boolean,"evening_time"?: string,"morning_on"?: boolean,"morning_time"?: string,"riding_days"?: number,"school_id": string,"updated_at"?: string,"user_id": string
+                    "boarding_messages_on"?: boolean,"bus_near_minutes"?: number,"bus_near_on"?: boolean,"evening_on"?: boolean,"evening_time"?: string,"morning_on"?: boolean,"morning_time"?: string,"riding_days"?: number,"school_id": string,"stop_alerts_on"?: boolean,"trip_started_on"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "boarding_messages_on"?: boolean,"bus_near_minutes"?: number,"bus_near_on"?: boolean,"evening_on"?: boolean,"evening_time"?: string,"morning_on"?: boolean,"morning_time"?: string,"riding_days"?: number,"school_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "boarding_messages_on"?: boolean,"bus_near_minutes"?: number,"bus_near_on"?: boolean,"evening_on"?: boolean,"evening_time"?: string,"morning_on"?: boolean,"morning_time"?: string,"riding_days"?: number,"school_id"?: string,"stop_alerts_on"?: boolean,"trip_started_on"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -349,14 +349,14 @@ isOneToOne: false
                   ]
                 },"payouts": {
                   Row: {
-                    "account_id": string,"amount_xaf": number,"completed_at": string | null,"created_at": string,"failure_code": string | null,"id": string,"phone_masked": string,"provider": string,"provider_txn": string | null,"school_id": string,"status": string,"updated_at": string
+                    "account_id": string,"amount_xaf": number,"completed_at": string | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decline_reason": string | null,"due_at": string | null,"failure_code": string | null,"id": string,"phone_masked": string,"provider": string,"provider_txn": string | null,"requested_by": string | null,"retry_of": string | null,"school_id": string,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"amount_xaf": number,"completed_at"?: string | null,"created_at"?: string,"failure_code"?: string | null,"id"?: string,"phone_masked": string,"provider": string,"provider_txn"?: string | null,"school_id": string,"status"?: string,"updated_at"?: string
+                    "account_id": string,"amount_xaf": number,"completed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decline_reason"?: string | null,"due_at"?: string | null,"failure_code"?: string | null,"id"?: string,"phone_masked": string,"provider": string,"provider_txn"?: string | null,"requested_by"?: string | null,"retry_of"?: string | null,"school_id": string,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "account_id"?: string,"amount_xaf"?: number,"completed_at"?: string | null,"created_at"?: string,"failure_code"?: string | null,"id"?: string,"phone_masked"?: string,"provider"?: string,"provider_txn"?: string | null,"school_id"?: string,"status"?: string,"updated_at"?: string
+                    "account_id"?: string,"amount_xaf"?: number,"completed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decline_reason"?: string | null,"due_at"?: string | null,"failure_code"?: string | null,"id"?: string,"phone_masked"?: string,"provider"?: string,"provider_txn"?: string | null,"requested_by"?: string | null,"retry_of"?: string | null,"school_id"?: string,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -364,6 +364,18 @@ isOneToOne: false
       columns: ["account_id"]
 isOneToOne: false
       referencedRelation: "school_payout_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payouts_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payouts_retry_of_fkey"
+      columns: ["retry_of"]
+isOneToOne: true
+      referencedRelation: "payouts"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "payouts_school_id_fkey"
@@ -1132,6 +1144,9 @@ isOneToOne: false
 "admin_cancel_trip":
 { Args: { "p_reason"?: string,"p_trip_id": string }; Returns: undefined
                            },
+"admin_cancel_withdrawal":
+{ Args: { "p_payout": string }; Returns: undefined
+                           },
 "admin_confirm_payout_account":
 { Args: { "p_account": string }; Returns: undefined
                            },
@@ -1179,6 +1194,9 @@ isOneToOne: false
                            },
 "admin_reinstate_subscription":
 { Args: { "p_note"?: string,"p_subscription_id": string }; Returns: undefined
+                           },
+"admin_request_withdrawal":
+{ Args: { "p_amount_xaf": number }; Returns: string
                            },
 "admin_review_installment":
 { Args: { "p_decision": string,"p_installment": string,"p_note"?: string }; Returns: undefined
@@ -1402,6 +1420,9 @@ isOneToOne: false
 "platform_create_school":
 { Args: { "p_city"?: string,"p_country"?: string,"p_domains"?: (string)[],"p_name": string,"p_short_name"?: string,"p_timezone"?: string }; Returns: string
                            },
+"platform_decline_withdrawal":
+{ Args: { "p_payout": string,"p_reason": string }; Returns: undefined
+                           },
 "platform_delete_infra_cost":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1454,6 +1475,12 @@ isOneToOne: false
 "platform_payments_overview":
 { Args: { "p_months"?: number }; Returns: Json
                            },
+"platform_release_withdrawal":
+{ Args: { "p_payout": string }; Returns: undefined
+                           },
+"platform_resend_payout":
+{ Args: { "p_payout": string }; Returns: string
+                           },
 "platform_schedule_deletion":
 { Args: { "p_schedule": boolean,"p_user_id": string }; Returns: string
                            },
@@ -1503,6 +1530,11 @@ isOneToOne: false
 "platform_wallet_movements":
 { Args: { "p_limit"?: number }; Returns: {
               "amount_xaf": number,"happened_at": string,"id": string,"kind": string,"note": string
+            }[]
+                           },
+"platform_withdrawals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "account_name": string,"amount_xaf": number,"due_at": string,"failure_code": string,"id": string,"phone_masked": string,"provider": string,"requested_at": string,"requested_by_name": string,"school_id": string,"school_name": string,"status": string,"usable_from": string
             }[]
                            },
 "price_breakdown":
@@ -1609,9 +1641,6 @@ isOneToOne: false
               "amount_xaf": number,"currency": string,"fee_xaf": number,"id": string,"provider": string,"total_xaf": number
             }[]
                            },
-"trip_trail":
-{ Args: { "p_trip_id": string }; Returns: Json
-                           },
 "start_trip":
 { Args: { "p_trip_id": string }; Returns: undefined
                            },
@@ -1630,6 +1659,9 @@ isOneToOne: false
 { Args: { "p_trip_id": string }; Returns: {
               "holder_id": string,"holder_name": string,"is_me": boolean,"seconds_ago": number
             }[]
+                           },
+"trip_trail":
+{ Args: { "p_trip_id": string }; Returns: Json
                            },
 "unregister_device_token":
 { Args: { "p_token": string }; Returns: undefined

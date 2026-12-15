@@ -11,7 +11,6 @@ import {
   ledgerFileName,
   maskPhone,
   monthColumns,
-  nextPayoutDay,
   parseAmount,
   parsePaymentFilter,
   parsePayoutProposal,
@@ -22,10 +21,11 @@ import {
   paymentsHref,
   payoutErrorKey,
   payoutGroup,
-  payoutReadiness,
   refundErrorKey,
   refundGroup,
   showMasked,
+  withdrawalErrorKey,
+  withdrawalState,
 } from "./payments";
 
 const form = (values: Record<string, string>) => {
@@ -112,6 +112,9 @@ describe("where a payment stands", () => {
     expect(payoutGroup("completed")).toBe("sent");
     expect(payoutGroup("queued")).toBe("sending");
     expect(payoutGroup("failed")).toBe("failed");
+    expect(payoutGroup("requested")).toBe("requested");
+    expect(payoutGroup("declined")).toBe("declined");
+    expect(payoutGroup("cancelled")).toBe("cancelled");
   });
 
   it("reads the list filter and builds its address", () => {
@@ -160,32 +163,52 @@ describe("the summary", () => {
 });
 
 describe("payouts", () => {
-  it("finds the next Monday run (06:00 UTC)", () => {
-    expect(nextPayoutDay(new Date("2026-11-17T10:00:00Z"))).toBe("2026-11-23"); // Tuesday
-    expect(nextPayoutDay(new Date("2026-11-22T23:00:00Z"))).toBe("2026-11-23"); // Sunday
-    expect(nextPayoutDay(new Date("2026-11-23T05:59:00Z"))).toBe("2026-11-23"); // Monday before the run
-    expect(nextPayoutDay(new Date("2026-11-23T06:00:00Z"))).toBe("2026-11-30"); // Monday after it
-  });
-
   const base = {
     mobileMoney: true,
+    payoutMin: 5000,
+    openWithdrawal: null,
     balance: { available: 20000, onHold: 0, owed: 0 },
     payoutAccount: { provider: "MTN_MOMO_CMR", phoneMasked: "2376*****456", accountName: "ICT", usableFrom: "2026-11-01T00:00:00Z" },
   };
   const now = new Date("2026-11-17T10:00:00Z");
 
-  it("says what is missing for a payout, in order", () => {
-    expect(payoutReadiness({ ...base, mobileMoney: false }, false, now)).toEqual({ kind: "off" });
-    expect(payoutReadiness({ ...base, payoutAccount: null }, false, now)).toEqual({ kind: "noNumber" });
-    expect(payoutReadiness({ ...base, payoutAccount: null }, true, now)).toEqual({ kind: "waitingConfirmation" });
-    expect(payoutReadiness({ ...base, payoutAccount: { ...base.payoutAccount, usableFrom: "2026-11-20T00:00:00Z" } }, false, now)).toEqual({ kind: "usableFrom", date: "2026-11-20T00:00:00Z" });
-    expect(payoutReadiness({ ...base, balance: { available: 4999, onHold: 0, owed: 0 } }, false, now)).toEqual({ kind: "belowMin", available: 4999, min: 5000 });
+  it("says what is missing for a withdrawal, in order", () => {
+    const none = { available: 0, onHold: 0, owed: 0 };
+    expect(withdrawalState({ ...base, mobileMoney: false, balance: none }, false, now)).toEqual({ kind: "off" });
+    expect(withdrawalState({ ...base, payoutAccount: null }, false, now)).toEqual({ kind: "noNumber" });
+    expect(withdrawalState({ ...base, payoutAccount: null }, true, now)).toEqual({ kind: "waitingConfirmation" });
+    expect(withdrawalState({ ...base, balance: { ...none, available: 4999 } }, false, now)).toEqual({ kind: "belowMin", available: 4999, min: 5000 });
+    // A minimum of zero still needs something to send.
+    expect(withdrawalState({ ...base, payoutMin: 0, balance: none }, false, now)).toMatchObject({ kind: "belowMin", min: 1 });
   });
 
-  it("is ready with the day, the amount and the number", () => {
-    expect(payoutReadiness(base, true, now)).toEqual({ kind: "ready", day: "2026-11-23", amount: 20000, provider: "MTN_MOMO_CMR", phone: "2376*****456" });
-    // A minimum of zero still needs something to send.
-    expect(payoutReadiness({ ...base, balance: { available: 0, onHold: 0, owed: 0 } }, false, now, 0)).toMatchObject({ kind: "belowMin", min: 1 });
+  it("is ready with what is available and the number", () => {
+    const ready = { kind: "ready", available: 20000, min: 5000, provider: "MTN_MOMO_CMR", phone: "2376*****456", numberFrom: null };
+    expect(withdrawalState(base, true, now)).toEqual(ready);
+    // Money collected before mobile money was switched off can still be withdrawn.
+    expect(withdrawalState({ ...base, mobileMoney: false }, false, now)).toEqual(ready);
+    // A replacement number in its 7 days: the school can ask, and knows from when it is used.
+    const later = { ...base.payoutAccount, usableFrom: "2026-11-20T00:00:00Z" };
+    expect(withdrawalState({ ...base, payoutAccount: later }, false, now)).toEqual({ ...ready, numberFrom: "2026-11-20T00:00:00Z" });
+  });
+
+  it("shows the open withdrawal before anything else", () => {
+    const json = { open_withdrawal: { id: "w1", amount_xaf: 9000, status: "requested", requested_at: "2026-11-16T08:00:00Z", due_at: "2026-11-30T08:00:00Z" } };
+    const open = parseSummary(json).openWithdrawal;
+    expect(open).toEqual({ id: "w1", amount: 9000, released: false, requestedAt: "2026-11-16T08:00:00Z", dueAt: "2026-11-30T08:00:00Z" });
+    expect(withdrawalState({ ...base, openWithdrawal: open }, false, now)).toEqual({ kind: "open", withdrawal: open });
+    expect(parseSummary({ open_withdrawal: { ...json.open_withdrawal, status: "accepted" } }).openWithdrawal?.released).toBe(true);
+    expect(parseSummary({})).toMatchObject({ openWithdrawal: null, payoutDays: 14 });
+    expect(parseSummary({ payout_days: 10 }).payoutDays).toBe(10);
+  });
+
+  it("puts the database's refusals of a withdrawal in words", () => {
+    expect(withdrawalErrorKey("22023", "bad_amount")).toBe("withdraw_bad_amount");
+    expect(withdrawalErrorKey("22023", "above_available")).toBe("above_available");
+    expect(withdrawalErrorKey("55000", "already_open")).toBe("already_open");
+    expect(withdrawalErrorKey("55000", "not_requested")).toBe("withdraw_released");
+    expect(withdrawalErrorKey("P0002", "not_found")).toBe("not_found");
+    expect(withdrawalErrorKey("XX000", "boom")).toBe("generic");
   });
 
   it("masks numbers the server's way", () => {

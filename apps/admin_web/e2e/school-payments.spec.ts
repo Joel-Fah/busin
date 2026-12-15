@@ -291,6 +291,45 @@ test("payout number: proposed by one administrator, refused to the same one, con
   expect(confirmed).toEqual({ status: "active", confirmed_by: colleague.id });
 });
 
+test("a withdrawal is asked for with a date, refused above the balance, and cancelled", async ({ page, context }) => {
+  // The refund approved above took its money from the balance.
+  const { error } = await serviceClient().from("school_ledger").insert({ school_id: SEED.schoolId, kind: "adjustment", amount_xaf: 200000, note: NOTE, available_at: new Date(Date.now() - 60_000).toISOString() });
+  expect(error).toBeNull();
+  const before = schoolBalance(SEED.schoolId).available;
+  const xaf = (n: number) => `${n.toLocaleString("en")} XAF`;
+
+  await signInBrowser(context, admin);
+  await page.goto("/payments");
+  const tile = page.getByTestId("tile-payout");
+  await expect(tile).toContainText(`You can withdraw up to ${xaf(before)}`);
+  await tile.getByRole("button", { name: "Withdraw" }).click();
+  const sheet = page.getByTestId("withdrawal-sheet");
+  const amount = sheet.getByLabel("Amount, in XAF");
+  await expect(amount).toHaveValue(String(before));
+  await amount.fill(String(before + 1));
+  await sheet.getByRole("button", { name: "Ask for this amount" }).click();
+  await expect(sheet).toContainText("This is more than you have available.");
+  await amount.fill("20 000");
+  await sheet.getByRole("button", { name: "Ask for this amount" }).click();
+  await expect(page.getByText("Withdrawal asked for.")).toBeVisible();
+  await expect(tile).toContainText("You asked for 20,000 XAF");
+  await expect(page.getByTestId("tile-available")).toContainText(xaf(before - 20000));
+
+  const { data: row } = await serviceClient().from("payouts").select("id, status, created_at, due_at").eq("requested_by", admin.id).single();
+  expect(row!.status).toBe("requested");
+  expect(Date.parse(row!.due_at!) - Date.parse(row!.created_at)).toBe(14 * 86_400_000);
+  const line = page.getByTestId("payouts").getByRole("listitem").filter({ hasText: "20,000 XAF" });
+  await expect(line).toContainText("Asked for");
+  await expect(line).toContainText("Paid by");
+
+  await tile.getByRole("button", { name: "Cancel the withdrawal" }).click();
+  await page.getByRole("dialog", { name: "Cancel this withdrawal?" }).getByRole("button", { name: "Cancel the withdrawal" }).click();
+  await expect(page.getByText("Withdrawal cancelled.")).toBeVisible();
+  await expect(tile.getByRole("button", { name: "Withdraw" })).toBeVisible();
+  await expect(line).toContainText("Cancelled");
+  expect(schoolBalance(SEED.schoolId).available).toBe(before);
+});
+
 test("the ledger downloads as CSV with its header and the school's rows", async ({ page, context }) => {
   await signInBrowser(context, admin);
   const response = await page.request.get("/payments/export");

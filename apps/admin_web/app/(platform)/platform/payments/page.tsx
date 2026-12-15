@@ -7,6 +7,7 @@ import type { IconSvgElement } from "@hugeicons/react";
 import { ConfirmPayoutNumber } from "@/components/platform/ConfirmPayoutNumber";
 import { InfraCosts } from "@/components/platform/InfraCosts";
 import { WalletMovement } from "@/components/platform/WalletMovement";
+import { WithdrawalDecision } from "@/components/platform/WithdrawalDecision";
 import { Amount } from "@/components/ui/Amount";
 import { BarTable } from "@/components/ui/BarTable";
 import { TrendChip } from "@/components/ui/TrendChip";
@@ -33,12 +34,13 @@ import {
   monthOf,
   parseAlerts,
   parsePlatformPayments,
+  parseWithdrawals,
   walletGap,
   type InfraCost,
 } from "@/lib/platform-payments";
 import { createClient } from "@/lib/supabase/server";
 
-import { addInfraCost, addWalletMovement, confirmPayoutAccount, deleteInfraCost, deleteWalletMovement } from "./actions";
+import { addInfraCost, addWalletMovement, confirmPayoutAccount, declineWithdrawal, deleteInfraCost, deleteWalletMovement, releaseWithdrawal, resendPayout } from "./actions";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -121,11 +123,12 @@ async function Payments() {
   const c = platformPaymentsCatalogues[locale];
   const now = new Date();
   const supabase = await createClient();
-  const [overviewRes, alertsRes, costsRes, movementsRes] = await Promise.all([
+  const [overviewRes, alertsRes, costsRes, movementsRes, withdrawalsRes] = await Promise.all([
     supabase.rpc("platform_payments_overview", { p_months: 6 }),
     supabase.rpc("platform_payment_alerts"),
     supabase.rpc("platform_infra_costs", { p_from: FIRST_COST_MONTH(now) }),
     supabase.rpc("platform_wallet_movements", { p_limit: 10 }),
+    supabase.rpc("platform_withdrawals"),
   ]);
   const help = {
     label: t.help.open,
@@ -154,9 +157,13 @@ async function Payments() {
   const money = (n: number) => formatAmount(n, locale);
   const monthName = (iso: string) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
   const when = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(iso));
+  const day = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso));
   const operator = (provider: string) => (isProvider(provider) ? c.operators[provider] : provider);
   const percent = (share: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(share * 100);
 
+  const w = c.withdrawals;
+  const withdrawals = parseWithdrawals(withdrawalsRes.data, now);
+  const reasonText = { presetsLabel: t.reasons.presetsLabel, counter: t.reasons.counter, minimum: t.reasons.minimum };
   const { current, previous } = currentMonths(o.months, now);
   const gap = o.wallet ? walletGap(o.wallet) : null;
   const thisMonth = monthOf(now);
@@ -219,14 +226,15 @@ async function Payments() {
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {alerts.map((a) => (
               <li key={`${a.kind}-${a.id}`} data-alert={a.kind} data-school={a.schoolId} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-surface px-5 py-4 shadow-soft">
-                <Chip tone={a.kind === "payout_account" ? "warn" : "bad"}>{c.alerts.kinds[a.kind]}</Chip>
+                <Chip tone={a.kind === "payout_account" || (a.kind === "withdrawal" && a.code !== "late") ? "warn" : "bad"}>{c.alerts.kinds[a.kind]}</Chip>
                 <div className="min-w-48 flex-1">
                   <Link href={`/platform/schools/${a.schoolId}`} className="font-semibold text-fg no-underline hover:text-link">
                     {a.schoolName}
                   </Link>
                   <p className="m-0 text-xs text-muted">
-                    {a.kind === "payout_account" ? operator(a.code ?? "") : [a.status, a.code].filter(Boolean).join(" · ")}
-                    {a.at ? ` · ${when(a.at)}` : ""}
+                    {a.kind === "withdrawal"
+                      ? `${w.urgency[a.code === "late" ? "late" : "soon"]} · ${format(w.payBy, { date: day(a.at) })}`
+                      : `${a.kind === "payout_account" ? operator(a.code ?? "") : [a.status, a.code].filter(Boolean).join(" · ")}${a.at ? ` · ${when(a.at)}` : ""}`}
                   </p>
                 </div>
                 {a.amount !== null ? <span className="font-semibold tabular-nums">{money(a.amount)}</span> : null}
@@ -236,6 +244,65 @@ async function Payments() {
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="withdrawals-title" className="flex flex-col gap-3" data-testid="withdrawals">
+        <div>
+          <h2 id="withdrawals-title" className="text-xl font-bold">
+            {w.title}
+          </h2>
+          <p className="mt-1 text-sm text-muted">{w.hint}</p>
+        </div>
+        {withdrawalsRes.error ? (
+          <Notice tone="bad">{c.page.loadError}</Notice>
+        ) : (
+          <>
+            {o.withdrawals.count > 0 ? (
+              <p data-testid="withdrawals-total" className="m-0 text-sm font-semibold tabular-nums">
+                {format(w.total, { n: o.withdrawals.count, amount: money(o.withdrawals.amount), free: money(o.walletFree) })}
+              </p>
+            ) : null}
+            {withdrawals.length === 0 ? (
+              <Card className="p-6!">
+                <p className="m-0 text-sm text-muted">{w.none}</p>
+              </Card>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {withdrawals.map((x) => {
+                  const to = x.provider ? [`${operator(x.provider)} +${x.phoneMasked}`, x.accountName].filter(Boolean).join(", ") : w.noNumber;
+                  return (
+                    <li key={x.id} data-withdrawal={x.id} data-school={x.schoolId} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-surface px-5 py-4 shadow-soft">
+                      <Chip tone={x.failed || x.urgency === "late" ? "bad" : x.urgency === "soon" ? "warn" : "info"}>{x.failed ? w.failed : w.urgency[x.urgency]}</Chip>
+                      <div className="min-w-48 flex-1">
+                        <Link href={`/platform/schools/${x.schoolId}`} className="font-semibold text-fg no-underline hover:text-link">
+                          {x.schoolName}
+                        </Link>
+                        <p className="m-0 text-xs text-muted">
+                          {[x.dueAt ? format(w.payBy, { date: day(x.dueAt) }) : null, format(w.asked, { name: x.requestedBy ?? w.someone, date: day(x.requestedAt) })].filter(Boolean).join(" · ")}
+                        </p>
+                        <p className="m-0 text-xs text-muted">{to}</p>
+                        {x.numberFrom ? <p className="m-0 text-xs font-semibold text-warn">{format(w.numberFrom, { date: day(x.numberFrom) })}</p> : null}
+                        {x.failed && x.failureCode ? <p className="m-0 text-xs font-semibold text-bad">{format(w.failedWith, { code: x.failureCode })}</p> : null}
+                      </div>
+                      <span className="font-semibold tabular-nums">{money(x.amount)}</span>
+                      <WithdrawalDecision
+                        payout={x.id}
+                        school={x.schoolName}
+                        amount={money(x.amount)}
+                        to={to}
+                        failed={x.failed}
+                        copy={w}
+                        errors={c.errors}
+                        reasonText={reasonText}
+                        actions={{ release: releaseWithdrawal, decline: declineWithdrawal, resend: resendPayout }}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
         )}
       </section>
 

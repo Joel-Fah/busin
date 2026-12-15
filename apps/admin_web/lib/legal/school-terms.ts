@@ -9,7 +9,7 @@ export type SchoolTerms = { title: string; summary: string; sections: { title: s
 
 const en: SchoolTerms = {
   title: "Terms for schools",
-  summary: "What your school agrees to by using BusIn. In short: your data stays yours, your name and logo are shown publicly only if you choose to, and BusIn collects mobile money payments for you and pays them out every week.",
+  summary: "What your school agrees to by using BusIn. In short: your data stays yours, your name and logo are shown publicly only if you choose to, and BusIn collects mobile money payments for you and pays them to you when you ask.",
   sections: [
     {
       title: "Using BusIn",
@@ -45,7 +45,7 @@ const en: SchoolTerms = {
     },
     {
       title: "Holding and paying out",
-      body: "Money from a payment is held for 7 days, then paid out every Monday to the mobile money number your school registered, when it is above the minimum. A new number is confirmed by a second administrator, or by BusIn for a school with a single administrator, and a number that replaces another is used 7 days after it is confirmed. Your school keeps that number correct. A negative balance is what your school owes BusIn.",
+      body: "Money from a payment is held for 7 days, then your school can withdraw it, from the minimum shown in Payments, to the mobile money number it registered. BusIn pays a withdrawal within 14 days of the request, on a date shown when your school asks. Your school can cancel until BusIn sends it. BusIn may decline a request, with a reason, for example when refunds are still to be settled or the number does not match your school; the money then goes back to your balance. A new number is confirmed by a second administrator, or by BusIn for a school with a single administrator, and a number that replaces another is used 7 days after it is confirmed. Your school keeps that number correct. A negative balance is what your school owes BusIn.",
     },
     {
       title: "Refunds",
@@ -64,7 +64,7 @@ const en: SchoolTerms = {
 
 const fr: SchoolTerms = {
   title: "Conditions pour les écoles",
-  summary: "Ce que votre école accepte en utilisant BusIn. En bref : vos données restent les vôtres, votre nom et votre logo ne sont publics que si vous le choisissez, et BusIn encaisse pour vous les paiements mobile money et vous les verse chaque semaine.",
+  summary: "Ce que votre école accepte en utilisant BusIn. En bref : vos données restent les vôtres, votre nom et votre logo ne sont publics que si vous le choisissez, et BusIn encaisse pour vous les paiements mobile money et vous les verse quand vous le demandez.",
   sections: [
     {
       title: "Utiliser BusIn",
@@ -100,7 +100,7 @@ const fr: SchoolTerms = {
     },
     {
       title: "Attente et versements",
-      body: "L'argent d'un paiement est gardé 7 jours, puis versé chaque lundi sur le numéro mobile money enregistré par votre école, au-dessus du minimum. Un nouveau numéro est confirmé par un second administrateur, ou par BusIn pour une école qui n'a qu'un administrateur, et un numéro qui en remplace un autre est utilisé 7 jours après sa confirmation. Votre école tient ce numéro à jour. Un solde négatif est ce que votre école doit à BusIn.",
+      body: "L'argent d'un paiement est gardé 7 jours, puis votre école peut le retirer, à partir du minimum affiché dans Paiements, vers le numéro mobile money qu'elle a enregistré. BusIn verse un retrait dans les 14 jours suivant la demande, à une date affichée au moment de la demande. Votre école peut annuler tant que BusIn ne l'a pas envoyé. BusIn peut refuser une demande, avec un motif, par exemple quand des remboursements restent à régler ou que le numéro ne correspond pas à votre école ; l'argent revient alors dans votre solde. Un nouveau numéro est confirmé par un second administrateur, ou par BusIn pour une école qui n'a qu'un administrateur, et un numéro qui en remplace un autre est utilisé 7 jours après sa confirmation. Votre école tient ce numéro à jour. Un solde négatif est ce que votre école doit à BusIn.",
     },
     {
       title: "Remboursements",

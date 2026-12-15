@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(30);
 
 -- Every call through the API loads the safeupdate extension (the `authenticator` role preloads it), which refuses an
 -- UPDATE or DELETE without a WHERE. pgTAP connects as another role and cannot load it, so this file reads the source of
@@ -93,8 +93,20 @@ select lives_ok($$select public.settle_refund(current_setting('test.ref')::uuid,
 
 insert into public.school_ledger (school_id, kind, amount_xaf, available_at, note)
 values ('a9000000-0000-4000-8000-0000000000a1', 'adjustment', 9000, now() - interval '8 days', 'test');
-select lives_ok($$select private.plan_payouts()$$, 'planning payouts');
-select lives_ok($$select public.settle_payout((select id from public.payouts where school_id = 'a9000000-0000-4000-8000-0000000000a1'), 'FAILED')$$,
+set local role authenticated;
+set local "request.jwt.claims" = '{"sub":"aa000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
+select lives_ok($$select public.admin_cancel_withdrawal(public.admin_request_withdrawal(5000))$$, 'asking for a withdrawal and cancelling it');
+select lives_ok($$select set_config('test.out', public.admin_request_withdrawal(5000)::text, true)$$, 'asking again');
+set local "request.jwt.claims" = '{"sub":"aa000000-0000-4000-8000-0000000000f1","role":"authenticated"}';
+select lives_ok($$select public.platform_decline_withdrawal(current_setting('test.out')::uuid, 'Not this one, sorry')$$, 'declining it');
+select lives_ok($$select public.platform_add_wallet_movement('top_up', 5000000, 'test')$$, 'money in the wallet');
+set local "request.jwt.claims" = '{"sub":"aa000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
+select set_config('test.out', public.admin_request_withdrawal(5000)::text, true);
+set local "request.jwt.claims" = '{"sub":"aa000000-0000-4000-8000-0000000000f1","role":"authenticated"}';
+select lives_ok($$select public.platform_release_withdrawal(current_setting('test.out')::uuid)$$, 'releasing one');
+reset role;
+set local "request.jwt.claims" = '{}';
+select lives_ok($$select public.settle_payout(current_setting('test.out')::uuid, 'FAILED')$$,
   'a payout that fails is put back');
 
 select * from finish();

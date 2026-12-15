@@ -23,6 +23,7 @@ import {
   walletGap,
   type PaymentSettings,
   type ProviderRate,
+  parseWithdrawals,
 } from "./platform-payments";
 
 const base: PaymentSettings = {
@@ -33,6 +34,7 @@ const base: PaymentSettings = {
   student_fee_allowed: true,
   hold_days: 7,
   payout_min_xaf: 5000,
+  payout_days: 14,
   charge_semester_xaf: 0,
   charge_month_xaf: 0,
   max_starts_per_hour: 6,
@@ -156,6 +158,7 @@ describe("the settings form", () => {
     student_fee_allowed: "on",
     hold_days: "7",
     payout_min_xaf: "5 000",
+    payout_days: "14",
     charge_semester_xaf: "700",
     charge_month_xaf: "0",
     max_starts_per_hour: "6",
@@ -188,6 +191,7 @@ describe("the settings form", () => {
   it("refuses a value out of range and names the field", () => {
     expect(parseSettingsForm(form({ ...valid, pawapay_percent: "25" }))).toEqual({ ok: false, field: "pawapay_percent" });
     expect(parseSettingsForm(form({ ...valid, hold_days: "61" }))).toEqual({ ok: false, field: "hold_days" });
+    expect(parseSettingsForm(form({ ...valid, payout_days: "0" }))).toEqual({ ok: false, field: "payout_days" });
     expect(parseSettingsForm(form({ ...valid, max_starts_per_hour: "0" }))).toEqual({ ok: false, field: "max_starts_per_hour" });
     expect(parseSettingsForm(form({ ...valid, fee_min_xaf: "" }))).toEqual({ ok: false, field: "fee_min_xaf" });
     const rate = rateField("MTN_MOMO_CMR", "payout", "percent");
@@ -299,5 +303,42 @@ describe("infrastructure costs and the wallet", () => {
     expect(platformPaymentErrorKey("55000", "not_proposed")).toBe("not_proposed");
     expect(platformPaymentErrorKey("P0002", "something")).toBe("not_found");
     expect(platformPaymentErrorKey("XX000", "boom")).toBe("generic");
+  });
+});
+
+describe("withdrawals", () => {
+  const now = new Date("2026-12-15T10:00:00Z");
+  const row = {
+    id: "11111111-1111-4111-8111-111111111111",
+    school_id: "22222222-2222-4222-8222-222222222222",
+    school_name: "ICT",
+    amount_xaf: 30000,
+    status: "requested",
+    failure_code: null,
+    requested_at: "2026-12-10T10:00:00Z",
+    due_at: "2026-12-24T10:00:00Z",
+    requested_by_name: "Amara",
+    provider: "MTN_MOMO_CMR",
+    phone_masked: "2376*****456",
+    account_name: "ICT Transport",
+    usable_from: "2026-12-01T00:00:00Z",
+  };
+
+  it("reads who asked, how much, where to and how near the date is", () => {
+    expect(parseWithdrawals([row, { id: "nope" }], now)).toEqual([
+      expect.objectContaining({ schoolName: "ICT", amount: 30000, failed: false, urgency: "later", numberFrom: null, phoneMasked: "2376*****456" }),
+    ]);
+    expect(parseWithdrawals([{ ...row, due_at: "2026-12-17T10:00:00Z" }], now)[0].urgency).toBe("soon");
+    expect(parseWithdrawals([{ ...row, due_at: "2026-12-15T09:59:00Z" }], now)[0].urgency).toBe("late");
+  });
+
+  it("says when a number is still new, and when a payout failed", () => {
+    const [w] = parseWithdrawals([{ ...row, status: "failed", failure_code: "RECIPIENT_NOT_FOUND", usable_from: "2026-12-18T00:00:00Z" }], now);
+    expect(w).toMatchObject({ failed: true, failureCode: "RECIPIENT_NOT_FOUND", numberFrom: "2026-12-18T00:00:00Z" });
+    expect(parseWithdrawals(null, now)).toEqual([]);
+  });
+
+  it("has words for each refusal", () => {
+    for (const code of ["wallet_low", "number_waiting", "balance_short", "not_requested", "not_failed"]) expect(platformPaymentErrorKey("55000", code)).toBe(code);
   });
 });

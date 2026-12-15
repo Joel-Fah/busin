@@ -136,7 +136,8 @@ export function restorePayoutAccounts(proposers: string[], active: string[]): vo
   for (const id of [...proposers, ...active]) if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error("ids are UUIDs");
   const list = (ids: string[]) => ids.map((id) => `'${id}'`).join(", ");
   sql(`
-    ${proposers.length ? `delete from public.payouts where account_id in (select id from public.school_payout_accounts where proposed_by in (${list(proposers)}));
+    ${proposers.length ? `delete from public.school_ledger where payout_id in (select o.id from public.payouts o join public.school_payout_accounts a on a.id = o.account_id where a.proposed_by in (${list(proposers)}));
+    delete from public.payouts where account_id in (select id from public.school_payout_accounts where proposed_by in (${list(proposers)}));
     delete from public.school_payout_accounts where proposed_by in (${list(proposers)});` : ""}
     ${active.length ? `update public.school_payout_accounts set status = 'active', retired_at = null where id in (${list(active)});` : ""}
   `);
@@ -221,6 +222,9 @@ export async function signUpAs(email: string): Promise<TestUser> {
 export function deleteSchool(schoolId: string): void {
   if (!/^[0-9a-f-]{36}$/.test(schoolId)) throw new Error("a school id is a UUID");
   sql(`
+    delete from public.school_ledger where school_id = '${schoolId}';
+    delete from public.payouts where school_id = '${schoolId}';
+    delete from public.school_payout_accounts where school_id = '${schoolId}';
     delete from public.audit_log where school_id = '${schoolId}';
     delete from auth.users where id in (select id from public.profiles where school_id = '${schoolId}');
     delete from public.staff_invites where school_id = '${schoolId}';

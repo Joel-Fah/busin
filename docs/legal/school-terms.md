@@ -4,7 +4,7 @@ The text schools accept on their profile page lives in
 [apps/admin_web/lib/legal/school-terms.ts](../../apps/admin_web/lib/legal/school-terms.ts), in English and French. Its
 version is `SCHOOL_TERMS_VERSION` in [apps/admin_web/lib/school.ts](../../apps/admin_web/lib/school.ts).
 
-Version `2026-11-17` (adds payments to `2026-11-11`, which added staff phones, insights, invites and automatic trip
+Version `2026-12-15` (adds payments to `2026-11-11`, which added staff phones, insights, invites and automatic trip
 ends to `2026-11`). Status: draft written
 by Claude, not reviewed. Before schools are asked to accept for real, the owner (and a lawyer if
 needed) reviews it.
@@ -24,7 +24,8 @@ What it covers, in short:
   school's responsibility and are audited; trips left running from an earlier day end automatically;
 - **payments** (ADR 0029): BusIn collects mobile money payments for the school through pawaPay and passes its share on;
   BusIn's charge per paying student, taken from the balance or invoiced monthly; the school chooses who pays the fees;
-  a 7-day hold and weekly payouts to a number confirmed by a second administrator (a replacement used after 7 days);
+  a 7-day hold, then withdrawals when the school asks, paid within 14 days (cancelled by the school until sent, or
+  declined by BusIn with a reason), to a number confirmed by a second administrator (a replacement used after 7 days);
   refunds decided by the school, BusIn's own errors refunded at its cost;
 - **pawaPay's sub-merchant terms**: the school accepts them (pawaPay can enforce them directly and suspend payments),
   sells only lawful services, does not surcharge students beyond what they allow, keeps payment records 10 years, and

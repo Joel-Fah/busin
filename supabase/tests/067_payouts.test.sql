@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(34);
 
--- Paying schools out and invoicing what they owe (ADR 0029): the payout number with a second administrator, weekly
+-- Paying schools out and invoicing what they owe (ADR 0029): the payout number with a second administrator,
 -- payouts and their results, a replacement number held for 7 days, monthly invoices, and the school's summary.
 
 insert into public.schools (id, name, timezone) values
@@ -42,26 +42,36 @@ select lives_ok($$select public.admin_confirm_payout_account(current_setting('te
 select ok((select status = 'active' and usable_from <= now() from public.school_payout_accounts where id = current_setting('test.acc1')::uuid),
   'a first number is used at once');
 
--- ---------------------------------------------------------------- weekly payouts
+-- ---------------------------------------------------------------- a payout and its results (asking and releasing: 078)
 reset role;
 set local "request.jwt.claims" = '{}';
+-- A withdrawal of all that is available, as BusIn releases it.
+create function pg_temp.pay_out() returns integer language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '{"sub":"c8000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+  perform public.admin_request_withdrawal((select greatest(available_xaf, 1) from public.school_balance()));
+  perform set_config('request.jwt.claims', '{}', true);
+  update public.payouts set status = 'queued' where school_id = 'c7000000-0000-4000-8000-0000000000a1' and status = 'requested';
+  return 1;
+end;
+$$;
 -- 30,000 available (its hold is over), 10,000 still on hold.
 insert into public.school_ledger (school_id, kind, amount_xaf, available_at, note) values
   ('c7000000-0000-4000-8000-0000000000a1', 'adjustment', 30000, now() - interval '1 day', 'test: available'),
   ('c7000000-0000-4000-8000-0000000000a1', 'adjustment', 10000, now() + interval '3 days', 'test: on hold');
-select is(private.plan_payouts(), 1, 'Monday: the school with money available and a number is paid');
+select is(pg_temp.pay_out(), 1, 'the school is paid what it asks for');
 select results_eq($$select amount_xaf, status, phone_masked from public.payouts where school_id = 'c7000000-0000-4000-8000-0000000000a1'$$,
   $$values (30000, 'queued'::text, '2376*****456'::text)$$, 'all of what is available, to the masked number');
 select results_eq($$select * from private.school_balance('c7000000-0000-4000-8000-0000000000a1')$$, $$values (0, 10000, 0)$$,
   'it leaves the balance at once; what is on hold stays');
-select is(private.plan_payouts(), 0, 'no second payout while one is going');
+select throws_ok($$select pg_temp.pay_out()$$, '55000', 'already_open', 'no second payout while one is going');
 select results_eq($$select action, phone from public.payouts_to_send()$$, $$values ('send'::text, '237677123456'::text)$$,
   'the reconciler sends it, with the full number only the server reads');
 select set_config('test.p1', (select id::text from public.payouts where school_id = 'c7000000-0000-4000-8000-0000000000a1'), true);
 select is(public.settle_payout(current_setting('test.p1')::uuid, 'ACCEPTED')->>'status', 'accepted', 'pawaPay accepts it');
 select is(public.settle_payout(current_setting('test.p1')::uuid, 'FAILED', null, null, null, 'PAWAPAY_WALLET_OUT_OF_FUNDS')->>'status', 'failed', 'a payout can fail');
 select is((select available_xaf from private.school_balance('c7000000-0000-4000-8000-0000000000a1')), 30000, 'and the money is back in the balance');
-select is(private.plan_payouts(), 1, 'next time it is paid again');
+select is(pg_temp.pay_out(), 1, 'it can be asked for again');
 select set_config('test.p2', (select id::text from public.payouts where school_id = 'c7000000-0000-4000-8000-0000000000a1' and status = 'queued'), true);
 select is(public.settle_payout(current_setting('test.p2')::uuid, 'COMPLETED', '29000', 'XAF')->>'status', 'needs_attention', 'an amount that does not match is set aside');
 update public.payouts set status = 'accepted' where id = current_setting('test.p2')::uuid;
@@ -78,9 +88,7 @@ select is((select status from public.school_payout_accounts where id = current_s
 select ok((select usable_from > now() + interval '6 days' from public.school_payout_accounts where id = current_setting('test.acc2')::uuid),
   'a replacement is used only after 7 days');
 reset role;
-insert into public.school_ledger (school_id, kind, amount_xaf, available_at, note)
-values ('c7000000-0000-4000-8000-0000000000a1', 'adjustment', 8000, now() - interval '1 day', 'test: more');
-select is(private.plan_payouts(), 0, 'so no payout goes to it meanwhile');
+select throws_ok($$select private.payable_account('c7000000-0000-4000-8000-0000000000a1', 8000)$$, '55000', 'number_waiting', 'so no payout goes to it meanwhile');
 
 -- ---------------------------------------------------------------- one administrator: the platform confirms
 set local role authenticated;
@@ -103,7 +111,7 @@ set local "request.jwt.claims" = '{"sub":"c8000000-0000-4000-8000-0000000000c1",
 select is(public.admin_payment_summary()->'open_invoice'->>'amount_xaf', '700', 'the school sees it in its summary');
 reset role;
 insert into public.school_ledger (school_id, kind, amount_xaf, available_at, note) values ('c7000000-0000-4000-8000-0000000000c3', 'adjustment', 2000, now() - interval '1 day', 'test: paid');
-select private.plan_payouts();
+select private.issue_invoices();
 select is((select status from public.busin_invoices where school_id = 'c7000000-0000-4000-8000-0000000000c3'), 'void', 'covered by later payments, the invoice is voided');
 
 -- ---------------------------------------------------------------- the summary

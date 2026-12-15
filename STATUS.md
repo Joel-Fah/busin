@@ -57,6 +57,10 @@ school portal, platform console, legal texts). The local database has the paymen
   look, months, operators, top schools, infrastructure costs, wallet movements), settings with an estimate, and a
   Payments card on a school's page. Money in state colours with trends; long amounts written short with the exact
   amount on hover.
+- Done: withdrawals on request (#581, owner 2026-12-15) instead of weekly payouts: the school asks for an amount on
+  `/payments` and gets a date (14 days, a setting), BusIn releases or declines it on `/platform/payments`, a failed one is
+  sent again. Migration `20261215120000_withdrawals.sql`, ADR 0029 point 12, school terms version 2026-12-15. Not tested
+  against pawaPay (no key yet). `dev` has to be merged in again once #582, #583 and #584 are merged.
 - `dev` merged in again on 2026-11-27 (up to release #577: bus map, stop alerts, gender, web My bus, trips ending by
   themselves); all suites pass.
 - `dev` (release #554) merged into this branch (2026-11-17): it now has the time zone list, the lookup card, trip

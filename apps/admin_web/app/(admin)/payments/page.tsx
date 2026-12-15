@@ -6,6 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { InvoicePay } from "@/components/payments/InvoicePay";
 import { PayoutAccount } from "@/components/payments/PayoutAccount";
 import { RefundDecision } from "@/components/payments/RefundDecision";
+import { WithdrawalCancel, WithdrawalRequest } from "@/components/payments/Withdrawal";
 import { Avatar } from "@/components/ui/Avatar";
 import { BackLink } from "@/components/ui/BackLink";
 import { Amount } from "@/components/ui/Amount";
@@ -40,16 +41,16 @@ import {
   paymentStage,
   paymentsHref,
   payoutGroup,
-  payoutReadiness,
   refundGroup,
   refundTone,
   showMasked,
   stageTone,
+  withdrawalState,
   type PaymentFilter,
 } from "@/lib/payments";
 import { createClient } from "@/lib/supabase/server";
 
-import { confirmPayoutAccount, decideRefund, declinePayoutAccount, invoicePaymentState, proposePayoutAccount, startInvoicePayment } from "./actions";
+import { cancelWithdrawal, confirmPayoutAccount, decideRefund, declinePayoutAccount, invoicePaymentState, proposePayoutAccount, requestWithdrawal, startInvoicePayment } from "./actions";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -118,7 +119,7 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
     narrow(supabase.from("payments").select(listColumns, { count: "exact" }), filters.status)
       .order("created_at", { ascending: false })
       .range(from, to),
-    supabase.from("payouts").select("id, amount_xaf, provider, phone_masked, status, created_at, completed_at").order("created_at", { ascending: false }).limit(12),
+    supabase.from("payouts").select("id, amount_xaf, provider, phone_masked, status, created_at, completed_at, due_at, decline_reason").order("created_at", { ascending: false }).limit(12),
     supabase.from("busin_invoices").select("id, number, month, amount_xaf, status, issued_at, due_date, paid_at").order("issued_at", { ascending: false }).limit(12),
     ...PAYMENT_FILTERS.map((status) =>
       narrow(supabase.from("payments").select(["id", takenJoin(status)].filter(Boolean).join(", "), { count: "exact", head: true }), status),
@@ -139,7 +140,6 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
   const dateTime = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: admin.schoolTimezone }).format(new Date(iso));
   const date = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: admin.schoolTimezone }).format(new Date(iso));
   const day = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
-  const longDay = (iso: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
   const monthName = (iso: string) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
   const operator = (provider: string) => (isProvider(provider) ? p.operators[provider] : provider);
   const nameOf = (person: { full_name: string | null; email: string | null } | null) => person?.full_name || person?.email || p.list.noName;
@@ -148,25 +148,29 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
   const proposal = proposalRes.data;
   const active = activeRes.data;
   const now = new Date();
-  const readiness = payoutReadiness(summary, Boolean(proposal), now);
+  const withdrawal = withdrawalState(summary, Boolean(proposal), now);
   // What came in this month and last (mobile money and approved receipts), for the trend.
   const [lastMonthFigures, thisMonthFigures] = [summary.months.at(-2), summary.months.at(-1)];
   const collectedNow = (thisMonthFigures?.mobile_money ?? 0) + (thisMonthFigures?.receipts ?? 0);
   const collectedBefore = (lastMonthFigures?.mobile_money ?? 0) + (lastMonthFigures?.receipts ?? 0);
-  const readinessText = (() => {
-    switch (readiness.kind) {
+  const w = p.withdrawal;
+  const withdrawalText = (() => {
+    switch (withdrawal.kind) {
+      case "open": {
+        const { amount, released, requestedAt, dueAt } = withdrawal.withdrawal;
+        const values = { amount: money(amount), asked: date(requestedAt), due: dueAt ? date(dueAt) : "" };
+        return format(released ? w.released : w.requested, values);
+      }
       case "off":
-        return p.readiness.off;
+        return w.off;
       case "noNumber":
-        return p.readiness.noNumber;
+        return w.noNumber;
       case "waitingConfirmation":
-        return p.readiness.waitingConfirmation;
-      case "usableFrom":
-        return format(p.readiness.usableFrom, { date: date(readiness.date) });
+        return w.waitingConfirmation;
       case "belowMin":
-        return format(p.readiness.belowMin, { min: money(readiness.min), available: money(readiness.available) });
+        return format(w.belowMin, { min: money(withdrawal.min), available: money(withdrawal.available) });
       case "ready":
-        return format(p.readiness.ready, { date: longDay(readiness.day), amount: money(readiness.amount), operator: operator(readiness.provider), phone: showMasked(readiness.phone) });
+        return format(w.ready, { amount: money(withdrawal.available), operator: operator(withdrawal.provider), phone: showMasked(withdrawal.phone) });
     }
   })();
 
@@ -229,10 +233,26 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
           <div data-testid="tile-payout" className="flex flex-col gap-3">
             <span className="flex items-center justify-between gap-3">
               <span className="text-sm font-semibold text-muted">{p.tiles.payout}</span>
-              <Chip tone={readiness.kind === "ready" ? "ok" : "warn"}>{readiness.kind === "ready" ? p.readiness.scheduled : p.readiness.waiting}</Chip>
+              <Chip tone={withdrawal.kind === "ready" ? "ok" : withdrawal.kind === "open" ? "info" : "warn"}>
+                {withdrawal.kind === "ready" ? w.chips.ready : withdrawal.kind !== "open" ? w.chips.notYet : withdrawal.withdrawal.released ? p.payouts.statuses.sending : p.payouts.statuses.requested}
+              </Chip>
             </span>
-            <p className="m-0 text-base font-semibold">{readinessText}</p>
-            {readiness.kind === "ready" ? <p className="m-0 text-sm text-muted">{p.readiness.readyHint}</p> : null}
+            <p className="m-0 text-base font-semibold">{withdrawalText}</p>
+            {withdrawal.kind === "ready" ? (
+              <WithdrawalRequest
+                available={withdrawal.available}
+                availableText={money(withdrawal.available)}
+                minText={money(withdrawal.min)}
+                to={`${operator(withdrawal.provider)} ${showMasked(withdrawal.phone)}`}
+                due={date(new Date(now.getTime() + summary.payoutDays * 86_400_000).toISOString())}
+                numberFrom={withdrawal.numberFrom ? date(withdrawal.numberFrom) : null}
+                copy={w}
+                errors={p.errors}
+                action={requestWithdrawal}
+              />
+            ) : withdrawal.kind === "open" && !withdrawal.withdrawal.released ? (
+              <WithdrawalCancel payout={withdrawal.withdrawal.id} amountText={money(withdrawal.withdrawal.amount)} copy={w} errors={p.errors} action={cancelWithdrawal} />
+            ) : null}
           </div>
         </Card>
       </section>
@@ -476,15 +496,19 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
                   const group = payoutGroup(o.status);
                   return (
                     <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-2 px-4 py-3 text-sm">
-                      <span>
+                      <span className="min-w-0">
                         <span className="font-semibold">{date(o.completed_at ?? o.created_at)}</span>
                         <span className="ml-2 text-muted">
                           {operator(o.provider)} {showMasked(o.phone_masked)}
                         </span>
+                        {(group === "requested" || group === "sending") && o.due_at ? (
+                          <span className="block text-xs text-muted">{format(p.payouts.due, { date: date(o.due_at) })}</span>
+                        ) : null}
+                        {o.decline_reason ? <span className="block text-xs text-muted">{format(p.payouts.reason, { reason: o.decline_reason })}</span> : null}
                       </span>
                       <span className="flex items-center gap-3">
                         <span className="font-semibold tabular-nums">{money(o.amount_xaf)}</span>
-                        <Chip tone={group === "sent" ? "ok" : group === "failed" ? "bad" : "info"}>{p.payouts.statuses[group]}</Chip>
+                        <Chip tone={group === "sent" ? "ok" : group === "failed" || group === "declined" ? "bad" : group === "cancelled" ? "neutral" : "info"}>{p.payouts.statuses[group]}</Chip>
                       </span>
                     </li>
                   );

@@ -74,7 +74,7 @@ export function PaymentSettingsForm({ current, locale, copy, operators, errors, 
 
   const unit = (key: SettingKey) => {
     const kind = SETTING_RULES[key].kind;
-    return kind === "percent" ? copy.units.percent : kind === "xaf" ? copy.units.xaf : key === "hold_days" ? copy.units.days : copy.units.perHour;
+    return kind === "percent" ? copy.units.percent : kind === "xaf" ? copy.units.xaf : key === "hold_days" || key === "payout_days" ? copy.units.days : copy.units.perHour;
   };
   const valueText = (key: SettingKey, value: unknown) =>
     typeof value === "boolean" ? (value ? copy.on : copy.off) : SETTING_RULES[key].kind === "percent" ? `${shown(value as number, locale)} %` : `${shown(value as number, locale)} ${unit(key)}`;
@@ -205,6 +205,7 @@ export function PaymentSettingsForm({ current, locale, copy, operators, errors, 
             <div className="grid gap-4 sm:grid-cols-2">
               {field("hold_days")}
               {field("payout_min_xaf")}
+              {field("payout_days", copy.hints.payout_days)}
               {field("charge_semester_xaf", copy.hints.charge)}
               {field("charge_month_xaf", copy.hints.charge)}
             </div>

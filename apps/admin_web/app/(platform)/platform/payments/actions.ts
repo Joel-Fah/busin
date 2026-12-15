@@ -15,6 +15,7 @@ import {
   settingsChanges,
   type PlatformPaymentState,
 } from "@/lib/platform-payments";
+import { checkReason } from "@/lib/reasons";
 import { createClient } from "@/lib/supabase/server";
 
 // Every console payments action checks the platform admin here, reads its form again on the server, and lets the
@@ -127,6 +128,47 @@ export async function confirmPayoutAccount(_previous: PlatformPaymentState, form
   if (error) return refused(error);
   refresh();
   return { ok: true, done: "confirmed" };
+}
+
+/** Releases a withdrawal: it is sent to the school's number within minutes. The database checks the wallet and the number. */
+export async function releaseWithdrawal(_previous: PlatformPaymentState, formData: FormData): Promise<PlatformPaymentState> {
+  await requirePlatformAdmin();
+  const payout = formData.get("payout");
+  if (!isUuid(payout)) return { ok: false, error: "not_found" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("platform_release_withdrawal", { p_payout: payout });
+  if (error) return refused(error);
+  refresh();
+  return { ok: true, done: "released" };
+}
+
+/** Declines a withdrawal with a reason the school reads; the money goes back to its balance. */
+export async function declineWithdrawal(_previous: PlatformPaymentState, formData: FormData): Promise<PlatformPaymentState> {
+  await requirePlatformAdmin();
+  const payout = formData.get("payout");
+  if (!isUuid(payout)) return { ok: false, error: "not_found" };
+  const reason = checkReason(formData.get("reason"), { required: true, max: 500 });
+  if (!reason.ok) return { ok: false, error: reason.problem };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("platform_decline_withdrawal", { p_payout: payout, p_reason: reason.value ?? "" });
+  if (error) return refused(error);
+  refresh();
+  return { ok: true, done: "declined" };
+}
+
+/** Sends a failed payout again, as a new one with the date first promised. */
+export async function resendPayout(_previous: PlatformPaymentState, formData: FormData): Promise<PlatformPaymentState> {
+  await requirePlatformAdmin();
+  const payout = formData.get("payout");
+  if (!isUuid(payout)) return { ok: false, error: "not_found" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("platform_resend_payout", { p_payout: payout });
+  if (error) return refused(error);
+  refresh();
+  return { ok: true, done: "resent" };
 }
 
 /**

@@ -1,6 +1,6 @@
 /**
  * The school's payments in the portal (ADR 0029): where each payment and refund stands, the summary the database
- * returns, whether the school can be paid out on Monday, the ledger as CSV, and reading the payment forms. Pure, so each
+ * returns, whether the school can ask for a withdrawal, the ledger as CSV, and reading the payment forms. Pure, so each
  * rule is a unit test. The database decides everything again; this is for clear words and early messages.
  */
 import type { ChipTone } from "@/components/ui/Chip";
@@ -18,6 +18,7 @@ export const MAX_NOTE = 500;
 export const MAX_AMOUNT = 10_000_000;
 /** The platform's defaults, used only when the summary does not carry its own (`payment_settings`). */
 export const PAYOUT_MIN_XAF = 5000;
+export const PAYOUT_DAYS = 14;
 export const HOLD_DAYS = 7;
 
 /** What a payments form's server action answers: done (with what happened) or the problem, as a message key. */
@@ -85,9 +86,9 @@ export function canRefund(payment: { status: string; outcome: string | null; pur
 }
 
 /** A payout's status in words. */
-export function payoutGroup(status: string): "sent" | "sending" | "failed" {
+export function payoutGroup(status: string): "requested" | "sent" | "sending" | "failed" | "declined" | "cancelled" {
   if (status === "completed") return "sent";
-  if (status === "failed") return "failed";
+  if (status === "requested" || status === "failed" || status === "declined" || status === "cancelled") return status;
   return "sending";
 }
 
@@ -121,10 +122,11 @@ export type PaymentSummary = {
   payoutAccount: { provider: string; phoneMasked: string; accountName: string | null; usableFrom: string | null } | null;
   refundsWaiting: number;
   openInvoice: { id: string; number: string; amount: number; dueDate: string } | null;
-  /** The platform's rules, as the summary gives them: the hold, the smallest payout, the next payouts (an ISO time). */
+  /** The platform's rules, as the summary gives them: the hold, the smallest withdrawal, the days BusIn has to pay one. */
   holdDays: number;
   payoutMin: number;
-  nextPayoutAt: string | null;
+  payoutDays: number;
+  openWithdrawal: OpenWithdrawal | null;
 };
 
 const num = (value: unknown): number => {
@@ -140,13 +142,18 @@ export function parseSummary(json: unknown): PaymentSummary {
   const balance = obj(root.balance) ?? {};
   const account = obj(root.payout_account);
   const invoice = obj(root.open_invoice);
+  const open = obj(root.open_withdrawal);
   const months = Array.isArray(root.months) ? root.months : [];
   return {
     balance: { available: num(balance.available_xaf), onHold: num(balance.on_hold_xaf), owed: num(balance.owed_xaf) },
     feesPaidBy: root.fees_paid_by === "school" ? "school" : "student",
     holdDays: typeof root.hold_days === "number" ? root.hold_days : HOLD_DAYS,
     payoutMin: typeof root.payout_min_xaf === "number" ? root.payout_min_xaf : PAYOUT_MIN_XAF,
-    nextPayoutAt: str(root.next_payout_at),
+    payoutDays: typeof root.payout_days === "number" ? root.payout_days : PAYOUT_DAYS,
+    openWithdrawal:
+      open && str(open.id)
+        ? { id: String(open.id), amount: num(open.amount_xaf), released: open.status !== "requested", requestedAt: str(open.requested_at) ?? "", dueAt: str(open.due_at) }
+        : null,
     mobileMoney: root.mobile_money === true,
     months: months.flatMap((m) => {
       const row = obj(m);
@@ -193,42 +200,53 @@ export function barPercent(value: number, max: number): number {
 
 // ---------------------------------------------------------------- payouts
 
-/** The day (YYYY-MM-DD, UTC) of the next weekly payout run: Monday 06:00 UTC, today when it is Monday before then. */
-export function nextPayoutDay(now: Date): string {
-  const day = now.getUTCDay();
-  let add = (8 - day) % 7;
-  if (add === 0 && now.getUTCHours() >= 6) add = 7;
-  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + add));
-  return next.toISOString().slice(0, 10);
-}
+/** When the school asked for money, and by when BusIn pays it; `released` once BusIn has sent it on its way. */
+export type OpenWithdrawal = { id: string; amount: number; released: boolean; requestedAt: string; dueAt: string | null };
 
-export type PayoutReadiness =
+export type WithdrawalState =
+  | { kind: "open"; withdrawal: OpenWithdrawal }
   | { kind: "off" }
   | { kind: "noNumber" }
   | { kind: "waitingConfirmation" }
-  | { kind: "usableFrom"; date: string }
   | { kind: "belowMin"; available: number; min: number }
-  | { kind: "ready"; day: string; amount: number; provider: string; phone: string };
+  | { kind: "ready"; available: number; min: number; provider: string; phone: string; numberFrom: string | null };
 
 /**
- * Whether Monday's payout will go out, and if not, what is missing: mobile money not switched on, no number, a number
- * waiting for a second administrator, a replacement number still in its 7 days, or a balance under the minimum.
+ * Whether the school can ask for a withdrawal now, and if not, what is missing: one is already open, mobile money is not
+ * switched on (with nothing to withdraw), no number, a number waiting for a second administrator, or a balance under the
+ * minimum. `numberFrom` is set while a replacement number is in its 7 days: the school can ask, BusIn sends it after.
  */
-export function payoutReadiness(
-  summary: Pick<PaymentSummary, "mobileMoney" | "payoutAccount" | "balance"> & Partial<Pick<PaymentSummary, "payoutMin" | "nextPayoutAt">>,
+export function withdrawalState(
+  summary: Pick<PaymentSummary, "mobileMoney" | "payoutAccount" | "balance" | "payoutMin" | "openWithdrawal">,
   proposalWaiting: boolean,
   now: Date,
-  min = summary.payoutMin ?? PAYOUT_MIN_XAF,
-): PayoutReadiness {
-  if (!summary.mobileMoney) return { kind: "off" };
+): WithdrawalState {
+  if (summary.openWithdrawal) return { kind: "open", withdrawal: summary.openWithdrawal };
+  const min = Math.max(summary.payoutMin, 1);
+  const available = summary.balance.available;
+  // Money collected before mobile money was switched off can still be withdrawn.
+  if (!summary.mobileMoney && available < min) return { kind: "off" };
   const account = summary.payoutAccount;
   if (!account) return proposalWaiting ? { kind: "waitingConfirmation" } : { kind: "noNumber" };
-  if (account.usableFrom && Date.parse(account.usableFrom) > now.getTime()) return { kind: "usableFrom", date: account.usableFrom };
-  const floor = Math.max(min, 1);
-  if (summary.balance.available < floor) return { kind: "belowMin", available: summary.balance.available, min: floor };
-  // The server says when the payouts run; worked out here only for an older answer without it.
-  const day = summary.nextPayoutAt ? new Date(summary.nextPayoutAt).toISOString().slice(0, 10) : nextPayoutDay(now);
-  return { kind: "ready", day, amount: summary.balance.available, provider: account.provider, phone: account.phoneMasked };
+  if (available < min) return { kind: "belowMin", available, min };
+  const later = account.usableFrom && Date.parse(account.usableFrom) > now.getTime() ? account.usableFrom : null;
+  return { kind: "ready", available, min, provider: account.provider, phone: account.phoneMasked, numberFrom: later };
+}
+
+/** Maps the database's refusal of a withdrawal, or of its cancellation, to a message key. */
+export function withdrawalErrorKey(code: string | undefined, message: string | undefined) {
+  switch (message) {
+    case "bad_amount":
+      return "withdraw_bad_amount" as const;
+    case "below_min":
+    case "above_available":
+    case "already_open":
+    case "no_number":
+      return message;
+    case "not_requested":
+      return "withdraw_released" as const;
+  }
+  return code === "P0002" ? ("not_found" as const) : ("generic" as const);
 }
 
 /** A number as the server masks it: the first four digits, five stars, the last three ("2376*****456"), with its plus. */

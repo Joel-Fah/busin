@@ -8,11 +8,13 @@ import { isUuid } from "@/lib/ids";
 import {
   isOpenPayment,
   normalizeCameroonPhone,
+  parseAmount,
   parsePayoutProposal,
   parseRefundDecision,
   parseSchoolRefund,
   payoutErrorKey,
   refundErrorKey,
+  withdrawalErrorKey,
   type PaymentActionState,
 } from "@/lib/payments";
 import { isProvider, startErrorOf, type StartError } from "@/lib/student/mobile-money";
@@ -96,6 +98,30 @@ export async function declinePayoutAccount(_previous: PaymentActionState, formDa
   if (error) return { ok: false, error: payoutErrorKey(error.code, error.message) };
   refresh();
   return { ok: true, done: "declined" };
+}
+
+/** Asks BusIn for an amount of the available balance; it leaves the balance at once and is paid by the date given. */
+export async function requestWithdrawal(_previous: PaymentActionState, formData: FormData): Promise<PaymentActionState> {
+  await requireAdmin();
+  const amount = parseAmount(formData.get("amount"), Number.MAX_SAFE_INTEGER);
+  if (amount === null) return { ok: false, error: "withdraw_bad_amount" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_request_withdrawal", { p_amount_xaf: amount });
+  if (error) return { ok: false, error: withdrawalErrorKey(error.code, error.message) };
+  refresh();
+  return { ok: true, done: "requested" };
+}
+
+/** Takes a withdrawal back, until BusIn releases it; the money returns to the balance. */
+export async function cancelWithdrawal(_previous: PaymentActionState, formData: FormData): Promise<PaymentActionState> {
+  await requireAdmin();
+  const payout = formData.get("payout");
+  if (!isUuid(payout)) return { ok: false, error: "not_found" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_cancel_withdrawal", { p_payout: payout });
+  if (error) return { ok: false, error: withdrawalErrorKey(error.code, error.message) };
+  refresh();
+  return { ok: true, done: "cancelled" };
 }
 
 // ---------------------------------------------------------------- paying BusIn's invoice
