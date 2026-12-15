@@ -51,7 +51,7 @@ void main() {
       expect(routeForPush(const PushMessage(kind: 'subscription_revoked', refId: 'x')), '/subscription');
       expect(routeForPush(const PushMessage(kind: 'subscription_restored', refId: 'x')), '/subscription');
       expect(routeForPush(const PushMessage(kind: 'bus_near_stop', refId: 'trip')), '/bus');
-      for (final kind in ['trip_started', 'bus_at_stop', 'bus_left_stop', 'bus_at_campus']) {
+      for (final kind in ['trip_started', 'bus_at_stop', 'bus_left_stop', 'bus_at_campus', 'trip_home_started', 'bus_left_campus', 'bus_near_home']) {
         expect(routeForPush(PushMessage(kind: kind, refId: 'trip')), '/bus', reason: kind);
       }
     });

@@ -1195,21 +1195,21 @@ class BusinL10nEn extends BusinL10n {
 
   @override
   String get notificationsBusNearHint =>
-      'When your bus is about this far from your stop.';
+      'When your bus is about this far from your stop, on the way home too.';
 
   @override
-  String get notificationsTripStarted => 'When a bus leaves for school';
+  String get notificationsTripStarted => 'When a bus starts its trip';
 
   @override
   String get notificationsTripStartedHint =>
-      'Once a day, when the first bus to school starts its trip.';
+      'The first bus to school each day, and buses about to leave school.';
 
   @override
   String get notificationsStopAlerts => 'At my stop and on campus';
 
   @override
   String get notificationsStopAlertsHint =>
-      'When the bus is at your stop, when it leaves it, and a welcome when you arrive on campus.';
+      'When the bus is at your stop, when it leaves it, when it arrives on campus and when a bus home leaves.';
 
   @override
   String notificationsBusNearMinutes(int minutes) {
@@ -1368,6 +1368,16 @@ class BusinL10nEn extends BusinL10n {
 
   @override
   String get pushForegroundAtCampus => 'Welcome to campus.';
+
+  @override
+  String get pushForegroundTripHomeStarted =>
+      'A bus leaving school has started its trip.';
+
+  @override
+  String get pushForegroundLeftCampus => 'A bus home has left the campus.';
+
+  @override
+  String get pushForegroundNearHome => 'Your stop is coming up.';
 
   @override
   String get areaTitle => 'My area';

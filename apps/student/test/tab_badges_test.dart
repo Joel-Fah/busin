@@ -22,6 +22,8 @@ void main() {
     expect(tabsForPush('bus_near_stop'), {StudentTabs.bus});
     expect(tabsForPush('trip_started'), {StudentTabs.bus});
     expect(tabsForPush('bus_at_campus'), {StudentTabs.bus});
+    expect(tabsForPush('trip_home_started'), {StudentTabs.bus});
+    expect(tabsForPush('bus_near_home'), {StudentTabs.bus});
     expect(tabsForPush('school_notice'), isEmpty);
   });
 
