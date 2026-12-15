@@ -27,16 +27,19 @@ payment.
 4. **Completed means approved.** The request is approved (part 1 paid with it), or the part is marked paid with a
    receipt line, and the student is told. When the item can no longer take the money (already paid, rejected, ended),
    the payment is refunded in full automatically.
-5. **The money.** pawaPay takes 1% of every transaction (payments, payouts, refunds) and, as it told the owner, nothing
-   more for Cameroon; operator shares and VAT on pawaPay's fee are platform settings, at 0 for now (its public fee page
-   listed operator shares, to confirm in the agreement). BusIn's margin, which has to cover its infrastructure and the
+5. **The money.** pawaPay takes 1% of every transaction (payments, payouts, refunds). It told the owner there was
+   nothing more for Cameroon, but its sandbox also takes the operators' shares (measured 2026-12-15): MTN 0.75% of a
+   payment and 0.30% of a payout or refund, Orange 0.77% of a payment and nothing on the others. BusIn counts them until
+   pawaPay confirms otherwise in writing; they are platform settings, like the VAT on pawaPay's fee (0 for now).
+   BusIn's margin, which has to cover its infrastructure and the
    service, is its charge per paying student (each approved subscription, whatever the payment method, from the date
    the school accepted the payment terms), fixed when the request is made and taken from the school's balance.
    **Each school chooses who pays these fees**, where it sets its price, with a breakdown per way of paying
    (`price_breakdown`): what the student pays, BusIn's charge, the transfer costs and what the school receives.
    - Students (the default): BusIn's charge is in the price for every way of paying, and paying by mobile money adds a
      fee worked out per operator so that, once the payment and the payout are paid for, the school receives exactly its
-     price (plus 0.2% for rounding). On a 20,000 XAF pass with a 700 XAF charge: 20,700 by receipt, 21,160 by mobile money.
+     price (plus 0.2% for rounding). On a 20,000 XAF pass with a 700 XAF charge: 20,700 by receipt;
+     by mobile money 21,385 with MTN or 21,326 with Orange.
    - The school: students pay the price only; the charge and the transfer costs (a `transaction_fee` ledger row) come out
      of the school's share.
 

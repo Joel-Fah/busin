@@ -59,8 +59,9 @@ Mobile money through pawaPay (ADR 0029, proposed), kept on its own branch: nothi
 sandbox tests pass and the owner approves. Plan: seven slices (data model, pawaPay functions, student apps, refunds,
 school portal, platform console, legal texts). The local database has the payment migrations applied by hand (psql).
 
-- Fee model (owner, 2026-11-17): pawaPay takes 1% of every transaction, refunds included, and nothing more (operator
-  rates and VAT are settings, at 0). Each school chooses who pays the fees: students (BusIn's charge in the price for
+- Fee model (owner, 2026-11-17): pawaPay takes 1% of every transaction, refunds included, plus the operators' shares
+  measured in the sandbox (2026-12-15: MTN 0.75% in, 0.30% out; Orange 0.77% in; migration
+  `20261215130000_operator_rates.sql`). VAT is a setting, at 0. Each school chooses who pays the fees: students (BusIn's charge in the price for
   every way of paying, mobile money's transfer costs on top, so the school receives its whole price) or the school.
   BusIn's margin is its per-student charge. A platform switch withholds the fee on top if pawaPay refuses it (its
   sub-merchant terms forbid surcharges).
@@ -81,20 +82,22 @@ school portal, platform console, legal texts). The local database has the paymen
   amount on hover.
 - Done: withdrawals on request (#581, owner 2026-12-15) instead of weekly payouts: the school asks for an amount on
   `/payments` and gets a date (14 days, a setting), BusIn releases or declines it on `/platform/payments`, a failed one is
-  sent again. Migration `20261215120000_withdrawals.sql`, ADR 0029 point 12, school terms version 2026-12-15. Not tested
-  against pawaPay (no key yet).
+  sent again. Migration `20261215120000_withdrawals.sql`, ADR 0029 point 12, school terms version 2026-12-15.
 - `dev` merged in again on 2026-12-15 (#582 trip home alerts, #583 lasting bus updates, #584 who is on board).
 - `dev` merged in again on 2026-11-27 (up to release #577: bus map, stop alerts, gender, web My bus, trips ending by
   themselves); all suites pass.
 - `dev` (release #554) merged into this branch (2026-11-17): it now has the time zone list, the lookup card, trip
   reminders and the staff request limit. All suites pass after the merge.
-- All seven slices are built. Next: the owner's tests, then the pawaPay sandbox run once the key is in, then a review
-  of the whole branch before it goes to `dev`.
+- Done: the pawaPay sandbox run (2026-12-15, local backend): payments, failures, a refund, a payout failed and sent
+  again, the reconciler on its schedule. Results in the setup guide. Not tested: pawaPay's signed callbacks (they need a
+  public address).
+- All seven slices are built. Next: the owner's tests on screen, the signed callbacks, then a review of the whole branch
+  before it goes to `dev`.
 - Owner: have a lawyer read the payment parts of the texts and pawaPay's merchant terms in full before release.
 - Later: the operators' official acceptance marks (text badges for now); showing part 1's fee before the request is
   sent.
-- Owner: ask pawaPay for a sandbox account and key, the intermediary merchant schedule, the Cameroon launch
-  requirements, and written confirmation on the student's fee. Decide the per-student charge (BusIn's margin; it can
+- Owner: ask pawaPay for the intermediary merchant schedule, the Cameroon launch requirements, and written confirmation
+  on the student's fee and on whether the operators' shares apply on top of its 1%. Decide the per-student charge (BusIn's margin; it can
   change later). The key goes in `supabase/functions/.env` locally (see the setup guide), never in an app.
 
 ## Handoff: trips end by themselves (2026-11-27, #575)

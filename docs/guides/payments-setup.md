@@ -10,7 +10,8 @@ Nothing here is live until the owner approves it.
 - Ask pawaPay to enable the intermediary merchant schedule (BusIn collects for schools, which are sub-merchants), and to
   confirm in writing whether the student's service fee is allowed (its sub-merchant terms forbid surcharges). Until
   they confirm, set `costs_paid_by` to `school` before going live.
-- Ask for the refund rates in Cameroon (not on the public fee page), and whether VAT applies to pawaPay's 1%.
+- Ask whether the operators' shares measured in the sandbox (below) apply to the live account on top of pawaPay's 1%,
+  refunds included, and whether VAT applies to that 1%.
 
 ## The key
 
@@ -61,8 +62,15 @@ insert into private.school_payment_terms (school_id, enabled) values ('<school i
 on conflict (school_id) do update set enabled = true;
 ```
 
-Rates and the fee are in `private.payment_settings` and `private.provider_rates`; they start from pawaPay's published
-Cameroon rates (collections MTN 0.75%, Orange 0.77%; payouts MTN 0.30%, Orange 0%; plus pawaPay's 1%).
+Rates and the fee are in `private.payment_settings` and `private.provider_rates`, and can be changed in the platform
+console. They start from what pawaPay's sandbox took on 2026-12-15 (the wallet before and after each transaction):
+
+| Operator | Payment | Payout | Refund |
+|---|---|---|---|
+| MTN | 1.75% | 1.30% | 1.30% |
+| Orange | 1.77% | 1.00% | 1.00% |
+
+Each includes pawaPay's 1%; the rest is the operator's share (`provider_rates`).
 
 ## Testing in the sandbox
 
@@ -77,3 +85,19 @@ testing; for Cameroon:
 
 Check after each: the payment's status, the request approved (or not), one ledger row, one notification. Send the same
 callback twice and check nothing changes the second time.
+
+### Run of 2026-12-15 (local backend, real sandbox)
+
+| Case | Result |
+|---|---|
+| Payments with MTN and Orange | Completed, request approved, receipt, ledger row, one notification |
+| Numbers ending in 039 and 049 | Failed (`PAYMENT_NOT_APPROVED`, `INSUFFICIENT_BALANCE`); paying again worked |
+| Number ending in 129 | Stayed open; a second payment for it was refused |
+| Whole refund | Completed, subscription revoked, its cost charged to the school |
+| Payout to a number ending in 089 | Failed (`RECIPIENT_NOT_FOUND`), the money back in the balance |
+| The same payout sent again to a good number | Refused during the number's 7 days, then completed |
+| Reconciler | Called by the schedule every two minutes; refused with a wrong secret |
+| Unsigned callback | Refused (401), nothing changed |
+
+The 7-day waits were moved forward by hand. Not tested: pawaPay's own signed callbacks, which need the callback function
+on a public address (signed callbacks are on in the sandbox dashboard).
