@@ -4231,6 +4231,84 @@ abstract class BusinL10n {
   /// **'This screen updates by itself. You can close the app: we will tell you when it is done.'**
   String get payWaitingNote;
 
+  /// No description provided for @payUssdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on your phone?'**
+  String get payUssdTitle;
+
+  /// No description provided for @payUssdDial.
+  ///
+  /// In en, this message translates to:
+  /// **'On the phone that pays, dial {code}'**
+  String payUssdDial(String code);
+
+  /// No description provided for @payUssdPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your PIN to approve the payment.'**
+  String get payUssdPin;
+
+  /// No description provided for @payUssdBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back here and check again.'**
+  String get payUssdBack;
+
+  /// No description provided for @payUssdCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Dial {code}'**
+  String payUssdCall(String code);
+
+  /// No description provided for @payUssdCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {code}'**
+  String payUssdCopy(String code);
+
+  /// No description provided for @payUssdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied.'**
+  String get payUssdCopied;
+
+  /// No description provided for @payReceiptPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get payReceiptPaid;
+
+  /// No description provided for @payReceiptRefunding.
+  ///
+  /// In en, this message translates to:
+  /// **'Being refunded'**
+  String get payReceiptRefunding;
+
+  /// No description provided for @payReceiptOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get payReceiptOperator;
+
+  /// No description provided for @payReceiptPayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid from'**
+  String get payReceiptPayer;
+
+  /// No description provided for @payReceiptDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get payReceiptDate;
+
+  /// No description provided for @payReceiptTxn.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID'**
+  String get payReceiptTxn;
+
   /// No description provided for @payWaitingCheck.
   ///
   /// In en, this message translates to:
@@ -4404,18 +4482,6 @@ abstract class BusinL10n {
   /// In en, this message translates to:
   /// **'Receipt {number}'**
   String paymentReceiptNo(String number);
-
-  /// No description provided for @paymentPaidWith.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid with {operator} from {number}'**
-  String paymentPaidWith(String operator, String number);
-
-  /// No description provided for @paymentTxn.
-  ///
-  /// In en, this message translates to:
-  /// **'Operator reference {reference}'**
-  String paymentTxn(String reference);
 
   /// No description provided for @accountDeletePaymentInProgress.
   ///

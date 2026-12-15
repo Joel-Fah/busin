@@ -11,6 +11,7 @@ import '../subscription/pick_proof.dart';
 import '../subscription/request_history.dart';
 import '../subscription/subscription_providers.dart';
 import 'pay_sheet.dart';
+import 'payment_receipt_card.dart';
 import 'payment_providers.dart';
 import 'payment_text.dart';
 

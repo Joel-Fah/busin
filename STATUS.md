@@ -85,6 +85,9 @@ school portal, platform console, legal texts). The local database has the paymen
 - Done: withdrawals on request (#581, owner 2026-12-15) instead of weekly payouts: the school asks for an amount on
   `/payments` and gets a date (14 days, a setting), BusIn releases or declines it on `/platform/payments`, a failed one is
   sent again. Migration `20261215120000_withdrawals.sql`, ADR 0029 point 12, school terms version 2026-12-15.
+- Done: the operators' logos, the mobile money receipt as the proof of payment ("approved automatically" at the school) and
+  the operator's code when no PIN prompt comes (#588), web and app. Owner: rebuild the student app; on a real phone, try
+  the Dial button; confirm the use of the logos before going live.
 - Done: a school asks for mobile money and BusIn approves or declines (#586, ADR 0029 point 14). Student settings (#587):
   choices that are off are outlined, bus near my stop from 5 to 45 minutes, radio buttons for how to pay, the dot on the
   Subscription tab on the web, and notices with their action at the end. #587 has its own commit and migration

@@ -10,6 +10,7 @@ import { SEED, createUser, deletePaymentsOf, deleteUser, serviceClient, setMobil
 const tag = randomBytes(3).toString("hex");
 let student: TestUser;
 let failing: TestUser;
+let admin: TestUser;
 let parts: TestUser;
 let wasOn = false;
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
@@ -21,6 +22,7 @@ test.beforeAll(async () => {
   wasOn = setMobileMoney(SEED.schoolId, false);
   student = await createUser(`web-momo-${tag}`, "student");
   failing = await createUser(`web-momo-f-${tag}`, "student");
+  admin = await createUser(`momo-school-${tag}`, "admin");
   await serviceClient().from("profiles").update({ matricule: `MOM1${tag}`, phone: "+237677123456", full_name: "Amara Ngono" }).eq("id", student.id);
   await serviceClient().from("profiles").update({ matricule: `MOM2${tag}`, phone: "+237699123456", full_name: "Brice Ekane" }).eq("id", failing.id);
   parts = await createUser(`web-momo-p-${tag}`, "student");
@@ -37,6 +39,7 @@ test.afterAll(async () => {
     deletePaymentsOf(user.id);
     await deleteUser(user);
   }
+  if (admin) await deleteUser(admin);
 });
 
 async function chooseStop(page: Page) {
@@ -119,6 +122,9 @@ test("follows a payment and shows it paid, with its receipt", async ({ page, con
   await expect(page.getByTestId("momo-waiting")).toContainText("Check your phone");
   await expect(page.getByTestId("momo-waiting")).toContainText(`${payment.total_xaf.toLocaleString("en")} XAF`);
   await expect(page.getByTestId("momo-waiting")).toContainText("+2376*****456");
+  // No prompt on the phone: this network's own code, not the other one's.
+  await expect(page.getByTestId("ussd-help")).toContainText("*126#");
+  await expect(page.getByTestId("ussd-help")).not.toContainText("#150*50#");
   await page.waitForTimeout(1500); // let the live channel join
 
   const txn = `e2e-${tag}`;
@@ -132,6 +138,16 @@ test("follows a payment and shows it paid, with its receipt", async ({ page, con
   await expect(receipt).toContainText("MTN Mobile Money");
   await expect(receipt).toContainText("+2376*****456");
   await expect(receipt).toContainText(txn);
+
+  // At the school: the payment is the proof, and nobody reviewed it by hand.
+  await context.clearCookies();
+  await signInBrowser(context, admin);
+  await page.goto(`/subscriptions/${sub!.id}`);
+  await expect(page.getByTestId("payment-receipt")).toContainText(txn);
+  await expect(page.getByTestId("payment-receipt")).toContainText("MTN Mobile Money");
+  await expect(page.getByText(/^Approved automatically on .*, when the mobile money payment arrived\.$/)).toBeVisible();
+  await expect(page.getByText("No proof was uploaded.")).toHaveCount(0);
+  await expect(page.getByText("Reviewed by")).toHaveCount(0);
 });
 
 test("after a failed payment says why, that nothing was taken, and takes a receipt instead", async ({ page, context }) => {

@@ -19,6 +19,7 @@ import {
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons";
 
+import { PaymentReceipt } from "@/components/payments/PaymentReceipt";
 import { PlanNotice } from "@/components/billing/PlanNotice";
 import { PlanParts } from "@/components/billing/PlanParts";
 import { paymentsCatalogues } from "@/lib/i18n/payments";
@@ -741,6 +742,25 @@ async function Styleguide() {
           </NoticeBar>
         </div>
         <p className="mt-3 max-w-2xl text-sm text-muted">{note("Notices")}</p>
+
+        <h3 className="mt-8 mb-3 text-lg font-bold">Payment receipt</h3>
+        <Card className="max-w-md">
+          <PaymentReceipt
+            number="Receipt BI-2026-000042"
+            status={{ label: "Paid", tone: "ok" }}
+            what="Subscription"
+            total="30,700 XAF"
+            provider="MTN_MOMO_CMR"
+            operator={{ label: "Network", name: "MTN Mobile Money" }}
+            lines={[
+              { label: "Paid from", value: "+2376*****456" },
+              { label: "Price", value: "30,000 XAF" },
+              { label: "Mobile money fee", value: "700 XAF" },
+              { label: "Total", value: "30,700 XAF", strong: true },
+            ]}
+          />
+        </Card>
+        <p className="mt-3 max-w-2xl text-sm text-muted">{note("Payment receipt")}</p>
 
         <h3 id="rich-text" className="mt-8 mb-3 text-lg font-bold">
           Rich text

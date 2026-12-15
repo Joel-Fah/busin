@@ -37,6 +37,8 @@ flutter:
     - assets/textures/
     # Country flags for the phone field (country-flag-icons, MIT), the same files as the web: tools/make-countries.mjs.
     - assets/flags/
+    # MTN MoMo and Orange Money, their own marks (docs/guides/payments-setup.md).
+    - assets/operators/
   # Plus Jakarta Sans, the same typeface as the admin portal (SIL Open Font Licence, see assets/fonts/OFL.txt).
   fonts:
     - family: PlusJakartaSans

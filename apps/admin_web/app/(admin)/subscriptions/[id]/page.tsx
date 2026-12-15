@@ -18,12 +18,13 @@ import { ListSkeleton } from "@/components/ui/ListSkeleton";
 import { Notice } from "@/components/ui/Notice";
 
 import { PlanParts } from "@/components/billing/PlanParts";
+import { PaymentReceipt } from "@/components/payments/PaymentReceipt";
 import { RefundPayment } from "@/components/payments/RefundPayment";
 import { requireAdmin } from "@/lib/auth";
 import { formatAmount, isInstallmentPlan, planPercents, type InstallmentRow } from "@/lib/billing";
 import { format } from "@/lib/i18n/messages";
 import { paymentsCatalogues } from "@/lib/i18n/payments";
-import { canRefund, isOpenPayment, isProvider, paymentStage, refundGroup, stageTone } from "@/lib/payments";
+import { canRefund, isOpenPayment, isProvider, paymentStage, refundGroup, showMasked, stageTone } from "@/lib/payments";
 import { REASON_MIN } from "@/lib/reasons";
 import { getMessages } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -73,7 +74,7 @@ async function SubscriptionDetail({ params, searchParams }: { params: Params; se
   const { data: row } = await supabase
     .from("subscriptions")
     .select(
-      `id, status, created_at, proof_path, review_note, reviewed_at, student_id, semester_id,
+      `id, status, created_at, proof_path, review_note, reviewed_at, reviewed_by, student_id, semester_id,
        period_start, period_end, payment_mode, amount_xaf, installment_plan, payment_method,
        student:profiles!subscriptions_student_id_school_id_fkey(full_name, email, matricule, status),
        semester:semesters!subscriptions_semester_id_school_id_fkey(name, year),
@@ -88,7 +89,7 @@ async function SubscriptionDetail({ params, searchParams }: { params: Params; se
   // to each: the history.
   const siblingsQuery = supabase
     .from("subscriptions")
-    .select("id, status, created_at, stop:stops!subscriptions_stop_id_school_id_fkey(name)")
+    .select("id, status, created_at, payment_method, stop:stops!subscriptions_stop_id_school_id_fkey(name)")
     .eq("student_id", row.student_id)
     .eq("semester_id", row.semester_id);
   const { data: siblings } = await (row.period_start ? siblingsQuery.eq("period_start", row.period_start) : siblingsQuery.is("period_start", null))
@@ -161,11 +162,13 @@ async function SubscriptionDetail({ params, searchParams }: { params: Params; se
       stopName: s.stop?.name ?? null,
       operations: (events ?? [])
         .filter((e) => e.subscription_id === s.id && isEventAction(e.action))
-        .map((e) => ({
+        .map((e): SubscriptionOperation => ({
           action: e.action as RequestHistory["operations"][number]["action"],
           at: e.created_at,
           actorName: e.actor?.full_name || null,
           byStudent: e.actor_id === row.student_id,
+          // A mobile money payment approves the request itself (ADR 0029): nobody to name.
+          automatic: e.action === "approved" && !e.actor_id && s.payment_method === "mobile_money",
           note: e.note,
         }))
         .concat(receiptOperations(s.id)),
@@ -190,7 +193,7 @@ async function SubscriptionDetail({ params, searchParams }: { params: Params; se
   // Mobile money payments for this request and its parts (ADR 0029), the newest first, with their refunds.
   const { data: paymentRows } = await supabase
     .from("payments")
-    .select("id, purpose, amount_xaf, total_xaf, provider, status, outcome, receipt_no, created_at, completed_at, part:subscription_installments!payments_installment_id_fkey(seq), refunds(status, amount_xaf)")
+    .select("id, purpose, amount_xaf, fee_xaf, total_xaf, payer_masked, provider_txn, provider, status, outcome, receipt_no, created_at, completed_at, part:subscription_installments!payments_installment_id_fkey(seq), refunds(status, amount_xaf)")
     .eq("subscription_id", row.id)
     .neq("purpose", "invoice")
     .order("created_at", { ascending: false })
@@ -200,6 +203,8 @@ async function SubscriptionDetail({ params, searchParams }: { params: Params; se
   const paymentRunning = momoPayments.some((p) => p.purpose === "subscription" && isOpenPayment(p.status));
   const lastRequestPayment = momoPayments.find((p) => p.purpose === "subscription");
   const pm = paymentsCatalogues[locale];
+  // The payment that paid for the request is its proof: nobody sent a photo.
+  const paidWith = momoPayments.find((p) => p.purpose === "subscription" && p.status === "completed" && p.outcome === "applied") ?? null;
 
   // How many requests the student has made so far, by state.
   const { data: everything } = await supabase.from("subscriptions").select("status").eq("student_id", row.student_id).limit(200);
@@ -364,10 +369,9 @@ async function SubscriptionDetail({ params, searchParams }: { params: Params; se
               <h2 className="text-xl font-bold">{t.subscriptions.detail.decision}</h2>
               {row.reviewed_at ? (
                 <p>
-                  {format(t.subscriptions.detail.reviewedBy, {
-                    name: row.reviewer?.full_name || "-",
-                    date: dateTime(row.reviewed_at),
-                  })}
+                  {momo && !row.reviewed_by && row.status !== "rejected"
+                    ? format(row.status === "revoked" ? pm.subscription.autoRevoked : pm.subscription.autoApproved, { date: dateTime(row.reviewed_at) })
+                    : format(t.subscriptions.detail.reviewedBy, { name: row.reviewer?.full_name || "-", date: dateTime(row.reviewed_at) })}
                 </p>
               ) : null}
               {row.review_note ? (
@@ -557,10 +561,30 @@ async function SubscriptionDetail({ params, searchParams }: { params: Params; se
             <p className="rounded-md bg-bad-bg px-4 py-3 text-sm text-bad" role="alert">
               {t.subscriptions.detail.proofUnavailable}
             </p>
+          ) : paidWith ? (
+            <div className="mx-auto w-full max-w-md">
+              <PaymentReceipt
+                number={format(pm.subscription.proof.number, { number: paidWith.receipt_no ?? "" })}
+                status={{ label: pm.list.filters[paymentStage(paidWith, paidWith.refunds ?? [])], tone: stageTone(paymentStage(paidWith, paidWith.refunds ?? [])) }}
+                what={studentName}
+                total={formatAmount(paidWith.total_xaf ?? paidWith.amount_xaf, locale)}
+                provider={paidWith.provider}
+                operator={{ label: pm.subscription.proof.operator, name: isProvider(paidWith.provider) ? pm.operators[paidWith.provider] : paidWith.provider }}
+                lines={[
+                  { label: pm.subscription.proof.payer, value: showMasked(paidWith.payer_masked) },
+                  { label: pm.subscription.proof.date, value: dateTime(paidWith.completed_at ?? paidWith.created_at) },
+                  { label: pm.subscription.proof.amount, value: formatAmount(paidWith.amount_xaf, locale) },
+                  ...(paidWith.fee_xaf > 0 ? [{ label: pm.subscription.proof.fee, value: formatAmount(paidWith.fee_xaf, locale) }] : []),
+                  { label: pm.subscription.proof.total, value: formatAmount(paidWith.total_xaf ?? paidWith.amount_xaf, locale), strong: true },
+                  ...(paidWith.provider_txn ? [{ label: pm.subscription.proof.txn, value: paidWith.provider_txn }] : []),
+                ]}
+                footer={pm.subscription.proof.footer}
+              />
+            </div>
           ) : (
             <div className="flex flex-col items-center gap-3 rounded-md bg-surface-2 px-6 py-10 text-center">
               <Image src="/illustrations/papers.webp" alt="" width={96} height={96} className="size-24" />
-              <p className="font-semibold">{t.subscriptions.detail.proofMissing}</p>
+              <p className="font-semibold">{momo ? pm.subscription.noProofYet : t.subscriptions.detail.proofMissing}</p>
             </div>
           )}
         </Card>
@@ -595,6 +619,8 @@ async function SubscriptionDetail({ params, searchParams }: { params: Params; se
                         {dateTime(op.at)}
                         {op.byStudent
                           ? ` ${t.subscriptions.detail.history.byStudent}`
+                          : op.automatic
+                            ? ` ${pm.subscription.automatic}`
                           : op.actorName
                             ? ` ${format(t.subscriptions.detail.history.by, { name: op.actorName })}`
                             : ""}

@@ -22,6 +22,7 @@ import {
   stageOfPayment,
   startErrorOf,
   type PaymentRow,
+  dialLink,
 } from "./mobile-money";
 
 const payment = (over: Partial<PaymentRow>): PaymentRow => ({
@@ -220,5 +221,12 @@ describe("prices", () => {
   it("writes amounts in whole francs, the student's way", () => {
     expect(formatAmount(21160, "en")).toBe("21,160 XAF");
     expect(formatAmount(21160, "fr").replace(/\s/g, " ")).toBe("21 160 XAF");
+  });
+});
+
+describe("dialLink", () => {
+  it("escapes the hash, which would otherwise end the address", () => {
+    expect(dialLink("MTN_MOMO_CMR")).toBe("tel:*126%23");
+    expect(dialLink("ORANGE_CMR")).toBe("tel:%23150*50%23");
   });
 });

@@ -1,4 +1,4 @@
-import { Chip } from "@/components/ui/Chip";
+import { PaymentReceipt } from "@/components/payments/PaymentReceipt";
 import { Contour } from "@/components/ui/Contour";
 import { formatAmount } from "@/lib/billing";
 import { format } from "@/lib/i18n/format";
@@ -8,7 +8,6 @@ import { canAskRefund, latestRefunds, refundStage, type RefundRow } from "@/lib/
 
 import { Notice } from "@/components/ui/Notice";
 
-import { OperatorBadge } from "./OperatorBadge";
 import { RefundAsk } from "./RefundAsk";
 
 /**
@@ -51,34 +50,28 @@ export function PaymentReceipts({
           const money = (n: number) => formatAmount(n, locale, p.currency);
           const refunded = p.outcome === "refunded";
           const what = p.purpose === "installment" && p.installment_id && partOf[p.installment_id] ? format(r.forPart, { n: partOf[p.installment_id] }) : r.forRequest;
-          const line = (label: string, value: string, strong = false) => (
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className={strong ? "font-bold" : "text-muted"}>{label}</dt>
-              <dd className={`m-0 min-w-0 text-right tabular-nums break-all ${strong ? "font-bold" : ""}`}>{value}</dd>
-            </div>
-          );
           return (
-            <li key={p.id} className="flex flex-col gap-3 rounded-md bg-surface-2 p-4" data-testid="payment-receipt">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="m-0 font-bold">{format(r.number, { number: p.receipt_no ?? "" })}</p>
-                <Chip tone={refunded ? "warn" : "ok"}>{refunded ? copy.refunding : r.paid}</Chip>
-              </div>
-              <p className="m-0 text-sm text-muted">{what}</p>
-              {refunded ? <p className="m-0 text-sm">{r.refundedBody}</p> : null}
-              <dl className="m-0 flex flex-col gap-1.5 text-sm">
-                {line(r.date, timeOf(p.completed_at ?? p.created_at))}
-                {line(r.amount, money(p.amount_xaf))}
-                {p.fee_xaf > 0 ? line(r.fee, money(p.fee_xaf)) : null}
-                {line(r.total, money(p.total_xaf), true)}
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-muted">{r.operator}</dt>
-                  <dd className="m-0 min-w-0">{isProvider(p.provider) ? <OperatorBadge provider={p.provider} name={copy.operators[p.provider]} /> : p.provider}</dd>
-                </div>
-                {line(r.payer, maskedDisplay(p.payer_masked))}
-                {p.provider_txn ? line(r.txn, p.provider_txn) : null}
-              </dl>
-              {latest[p.id] ? <RefundLine copy={rc} refund={latest[p.id]} money={money} /> : null}
-              {canAskRefund(p, refunds) ? <RefundAsk copy={rc} paymentId={p.id} /> : null}
+            <li key={p.id}>
+              <PaymentReceipt
+                number={format(r.number, { number: p.receipt_no ?? "" })}
+                status={{ label: refunded ? copy.refunding : r.paid, tone: refunded ? "warn" : "ok" }}
+                what={what}
+                total={money(p.total_xaf)}
+                provider={p.provider}
+                operator={{ label: r.operator, name: isProvider(p.provider) ? copy.operators[p.provider] : p.provider }}
+                lines={[
+                  { label: r.payer, value: maskedDisplay(p.payer_masked) },
+                  { label: r.date, value: timeOf(p.completed_at ?? p.created_at) },
+                  { label: r.amount, value: money(p.amount_xaf) },
+                  ...(p.fee_xaf > 0 ? [{ label: r.fee, value: money(p.fee_xaf) }] : []),
+                  { label: r.total, value: money(p.total_xaf), strong: true },
+                  ...(p.provider_txn ? [{ label: r.txn, value: p.provider_txn }] : []),
+                ]}
+              >
+                {refunded ? <p className="m-0 text-sm">{r.refundedBody}</p> : null}
+                {latest[p.id] ? <RefundLine copy={rc} refund={latest[p.id]} money={money} /> : null}
+                {canAskRefund(p, refunds) ? <RefundAsk copy={rc} paymentId={p.id} /> : null}
+              </PaymentReceipt>
             </li>
           );
         })}

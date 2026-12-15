@@ -74,7 +74,8 @@ void main() {
 
     // The student's own number is filled in, and its operator recognised.
     expect(find.text('6 77 12 34 56'), findsOneWidget);
-    expect(find.text('MTN MoMo'), findsOneWidget);
+    expect(find.text('MTN Mobile Money'), findsOneWidget);
+    expect(find.byType(OperatorLogo), findsOneWidget);
     expect(find.text('Mobile money fee'), findsOneWidget);
     expect(find.text('30,690 XAF'), findsWidgets);
 
@@ -84,12 +85,21 @@ void main() {
     // Recognised, not picked: pawaPay confirms the operator itself.
     expect(payments.started.single.operator, isNull);
     expect(find.text('Check your phone'), findsOneWidget);
+    // No prompt on the phone: the operator's own code, not the other one's.
+    expect(find.text('1. On the phone that pays, dial *126#'), findsOneWidget);
+    expect(find.text('Dial *126#'), findsOneWidget);
 
     payments.finish('pay1', PaymentStatus.completed);
     await settle(tester);
     expect(find.text('Payment received'), findsOneWidget);
     expect(find.text('Your bus pass is active.'), findsOneWidget);
     expect(find.text('Receipt BI-2026-000042'), findsOneWidget);
+    expect(find.text('Transaction ID'), findsOneWidget);
+  });
+
+  test('the dialling address keeps the whole code', () {
+    expect(MobileMoneyOperator.mtn.dialUri.toString(), 'tel:*126%23');
+    expect(MobileMoneyOperator.orange.dialUri.toString(), 'tel:%23150*50%23');
   });
 
   testWidgets('another number is recognised as it is typed, and the operator can be changed', (tester) async {

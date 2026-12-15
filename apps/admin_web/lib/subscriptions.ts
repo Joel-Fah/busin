@@ -146,6 +146,8 @@ export type SubscriptionOperation = {
   at: string;
   actorName: string | null;
   byStudent: boolean;
+  /** Done by BusIn itself when a mobile money payment arrived. */
+  automatic?: boolean;
   note: string | null;
   /** For a receipt: which part, and a short-lived link to the receipt. */
   seq?: number;

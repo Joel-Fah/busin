@@ -10,7 +10,9 @@ import '../providers.dart';
 import '../subscription/money.dart';
 import 'operator_badge.dart';
 import 'payment_providers.dart';
+import 'payment_receipt_card.dart';
 import 'payment_text.dart';
+import 'ussd_help.dart';
 
 /// One payment, now and whenever it changes (Realtime on the student's own row).
 final paymentStreamProvider = StreamProvider.autoDispose.family<Payment, String>(
@@ -421,6 +423,7 @@ class _Waiting extends StatelessWidget {
           style: text.bodySmall?.copyWith(color: palette.muted),
           textAlign: TextAlign.center,
         ),
+        if (p != null) ...[const SizedBox(height: BusinSpace.x4), UssdHelp(operator: p.operator)],
         const SizedBox(height: BusinSpace.x5),
         BusinButton(
           label: l10n.payWaitingCheck,
@@ -477,70 +480,6 @@ class _Ended extends StatelessWidget {
         const SizedBox(height: BusinSpace.x5),
         ...actions,
       ],
-    );
-  }
-}
-
-/// A paid payment as a receipt: BusIn's number, the amounts, the operator and number, the operator's reference.
-class PaymentReceiptCard extends StatelessWidget {
-  const PaymentReceiptCard({super.key, required this.payment});
-
-  final Payment payment;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = BusinL10n.of(context);
-    final palette = BusinPalette.of(context);
-    final text = Theme.of(context).textTheme;
-    final date = payment.completedAt ?? payment.createdAt;
-    Widget row(String label, String value, {bool strong = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: text.bodySmall?.copyWith(color: palette.muted)),
-          ),
-          Text(value, style: strong ? text.labelLarge : text.bodySmall),
-        ],
-      ),
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(color: palette.surface2, borderRadius: BorderRadius.circular(BusinRadius.md)),
-      child: Padding(
-        padding: const EdgeInsets.all(BusinSpace.x4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                HugeIcon(icon: HugeIcons.strokeRoundedReceiptText, size: 18, color: palette.muted),
-                const SizedBox(width: BusinSpace.x2),
-                Expanded(
-                  child: Text(
-                    payment.receiptNo == null ? l10n.paymentsTitle : l10n.paymentReceiptNo(payment.receiptNo!),
-                    style: text.labelLarge,
-                  ),
-                ),
-                Text(
-                  MaterialLocalizations.of(context).formatMediumDate(date.toLocal()),
-                  style: text.bodySmall?.copyWith(color: palette.muted),
-                ),
-              ],
-            ),
-            const SizedBox(height: BusinSpace.x2),
-            row(l10n.payLinePrice, money(context, payment.amountXaf, 'XAF')),
-            if (payment.feeXaf > 0) row(l10n.payLineFee, money(context, payment.feeXaf, 'XAF')),
-            row(l10n.payLineTotal, money(context, payment.totalXaf, 'XAF'), strong: true),
-            const SizedBox(height: BusinSpace.x2),
-            Text(
-              l10n.paymentPaidWith(operatorName(payment.operator), payment.payerMasked),
-              style: text.bodySmall?.copyWith(color: palette.muted),
-            ),
-            if (payment.providerTxn != null)
-              Text(l10n.paymentTxn(payment.providerTxn!), style: text.bodySmall?.copyWith(color: palette.muted)),
-          ],
-        ),
-      ),
     );
   }
 }

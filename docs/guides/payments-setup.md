@@ -101,3 +101,13 @@ callback twice and check nothing changes the second time.
 
 The 7-day waits were moved forward by hand. Not tested: pawaPay's own signed callbacks, which need the callback function
 on a public address (signed callbacks are on in the sandbox dashboard).
+
+## Operators' logos and codes
+
+- Logos: `apps/admin_web/public/operators/` and `packages/busin_ui/assets/operators/` (the same files). MTN MoMo is the
+  app badge from momo.mtn.com, made smaller. Orange Money is the symbol of the logo on Wikimedia Commons (taken there from
+  orange.ci), on a white tile, without the words. Both are trademarks: used only beside a way of paying. Before going live,
+  ask pawaPay or the operators to confirm that use.
+- When no PIN prompt comes, the payer dials `*126#` (MTN) or `#150*50#` (Orange) and enters the PIN. This is what pawaPay's
+  `active-conf` gives for Cameroon (`pinPromptInstructions`, read in the sandbox on 2026-12-15).
+- In the sandbox no prompt ever reaches a phone: the test number decides the result.

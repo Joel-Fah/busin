@@ -29,6 +29,7 @@ import { checkMobileMoneyPayment, startMobileMoneyPayment } from "@/lib/student/
 import { browserClient } from "@/lib/supabase/browser";
 
 import { MobileMoneyNumber, PriceSummary, effectiveOperator } from "./MobileMoneyFields";
+import { UssdHelp } from "./UssdHelp";
 
 type PayCopy = StudentCopy["subscription"]["pay"];
 type Payment = Pick<PaymentRow, "id" | "status" | "failure_code" | "total_xaf" | "provider" | "payer_masked" | "outcome">;
@@ -280,6 +281,7 @@ export function MobileMoneyPay({
             <Icon icon={Loading03Icon} size={16} className="animate-spin motion-reduce:animate-none" />
             {notYet ? copy.notYet : copy.checking}
           </p>
+          {isProvider(payment.provider) ? <UssdHelp copy={copy.ussd} provider={payment.provider} /> : null}
           <Button variant="secondary" icon={RefreshIcon} disabled={busy !== null} onClick={check}>
             {busy === "check" ? copy.checking : copy.checkAgain}
           </Button>

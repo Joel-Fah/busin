@@ -34,7 +34,8 @@ export function localKeys(): LocalKeys {
     return match[1];
   };
   cachedKeys = {
-    url: read("API_URL"),
+    // E2E_API_URL: another address of the same local backend, when its usual port is taken. Give the portal the same one.
+    url: process.env.E2E_API_URL ?? read("API_URL"),
     publishableKey: read("PUBLISHABLE_KEY"),
     serviceKey: read("SERVICE_ROLE_KEY"),
   };

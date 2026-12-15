@@ -32,6 +32,8 @@ dependencies:
   shared_preferences: ^2.5.6
   supabase_flutter: ^2.9.0
   timezone: ^0.11.0
+  # Dials the operator code when no PIN prompt came (ADR 0029); the version busin_ui already uses.
+  url_launcher: 6.3.2
   connectivity_plus: ^7.3.2
   flutter_local_notifications: ^22.3.3
   geolocator_android: ^5.2.1

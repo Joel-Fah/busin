@@ -70,6 +70,14 @@ export function maskedDisplay(masked: string | null | undefined): string {
   return masked.startsWith("+") ? masked : `+${masked}`;
 }
 
+/** The operator's code that asks for the PIN again when no prompt came, as pawaPay's configuration gives it. */
+export const USSD_CODE: Record<Provider, string> = { MTN_MOMO_CMR: "*126#", ORANGE_CMR: "#150*50#" };
+
+/** A link that opens the phone's dialler with the code; a raw # would end the address. */
+export function dialLink(provider: Provider): string {
+  return `tel:${USSD_CODE[provider].replaceAll("#", "%23")}`;
+}
+
 // ---------------------------------------------------------------- where a payment stands
 
 export type PaymentStatus = "initiated" | "accepted" | "processing" | "in_reconciliation" | "completed" | "failed" | "needs_attention";

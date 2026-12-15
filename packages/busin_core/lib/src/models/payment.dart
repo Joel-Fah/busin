@@ -8,12 +8,18 @@ import '../value_object.dart';
 
 /// The mobile money operators BusIn takes, by pawaPay's code.
 enum MobileMoneyOperator {
-  mtn('MTN_MOMO_CMR'),
-  orange('ORANGE_CMR');
+  mtn('MTN_MOMO_CMR', ussd: '*126#'),
+  orange('ORANGE_CMR', ussd: '#150*50#');
 
-  const MobileMoneyOperator(this.code);
+  const MobileMoneyOperator(this.code, {required this.ussd});
 
   final String code;
+
+  /// What to dial to be asked for the PIN again when no prompt came, as pawaPay's configuration gives it.
+  final String ussd;
+
+  /// Opens the phone's dialler with [ussd]; a raw # would end the address.
+  Uri get dialUri => Uri.parse('tel:${ussd.replaceAll('#', '%23')}');
 
   static MobileMoneyOperator? tryParse(Object? raw) {
     for (final v in values) {

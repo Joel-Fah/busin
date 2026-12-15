@@ -2437,6 +2437,51 @@ class BusinL10nEn extends BusinL10n {
       'This screen updates by itself. You can close the app: we will tell you when it is done.';
 
   @override
+  String get payUssdTitle => 'Nothing on your phone?';
+
+  @override
+  String payUssdDial(String code) {
+    return 'On the phone that pays, dial $code';
+  }
+
+  @override
+  String get payUssdPin => 'Enter your PIN to approve the payment.';
+
+  @override
+  String get payUssdBack => 'Come back here and check again.';
+
+  @override
+  String payUssdCall(String code) {
+    return 'Dial $code';
+  }
+
+  @override
+  String payUssdCopy(String code) {
+    return 'Copy $code';
+  }
+
+  @override
+  String get payUssdCopied => 'Code copied.';
+
+  @override
+  String get payReceiptPaid => 'Paid';
+
+  @override
+  String get payReceiptRefunding => 'Being refunded';
+
+  @override
+  String get payReceiptOperator => 'Network';
+
+  @override
+  String get payReceiptPayer => 'Paid from';
+
+  @override
+  String get payReceiptDate => 'Date';
+
+  @override
+  String get payReceiptTxn => 'Transaction ID';
+
+  @override
   String get payWaitingCheck => 'I confirmed, check again';
 
   @override
@@ -2531,16 +2576,6 @@ class BusinL10nEn extends BusinL10n {
   @override
   String paymentReceiptNo(String number) {
     return 'Receipt $number';
-  }
-
-  @override
-  String paymentPaidWith(String operator, String number) {
-    return 'Paid with $operator from $number';
-  }
-
-  @override
-  String paymentTxn(String reference) {
-    return 'Operator reference $reference';
   }
 
   @override

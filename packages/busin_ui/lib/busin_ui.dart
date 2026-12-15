@@ -46,6 +46,7 @@ export 'src/widgets/haptics.dart';
 export 'src/widgets/illustration.dart';
 export 'src/widgets/initials.dart';
 export 'src/widgets/notice.dart';
+export 'src/widgets/operator_logo.dart';
 export 'src/widgets/phone_field.dart';
 export 'src/phone/countries.dart';
 export 'src/widgets/skeleton.dart';
