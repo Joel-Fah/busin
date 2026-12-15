@@ -27,6 +27,7 @@ describe("inviteErrorKey", () => {
     expect(inviteErrorKey("55000", "other_school")).toBe("other_school");
     // Inviting someone who used their 3 staff requests (issue #543) is refused while their subscription runs.
     expect(inviteErrorKey("55000", "live_subscription")).toBe("live_subscription");
+    expect(inviteErrorKey("55000", "trial_staff")).toBe("trial_staff");
     expect(inviteErrorKey("55000", "student_account")).toBe("student_account");
     expect(inviteErrorKey("22023", "invalid_role")).toBe("invalid_role");
     expect(inviteErrorKey("22023", "invalid_email")).toBe("invalid_email");

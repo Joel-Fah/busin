@@ -82,6 +82,13 @@ export function setMobileMoney(schoolId: string, enabled: boolean): boolean {
   return before === "t";
 }
 
+/** Puts a school on the free trial (ADR 0029, point 13), as a school the platform creates is. The id is a generated UUID. */
+export function startTrial(schoolId: string, startedDaysAgo: number | null = null): void {
+  if (!/^[0-9a-f-]{36}$/.test(schoolId)) throw new Error("a school id is a UUID");
+  const started = startedDaysAgo === null ? "null" : `now() - interval '${Number(startedDaysAgo)} days'`;
+  sql(`insert into private.school_payment_terms (school_id, trial, trial_started_at) values ('${schoolId}', true, ${started}) on conflict (school_id) do update set trial = true, trial_started_at = ${started};`);
+}
+
 /**
  * Removes a user's mobile money payments and what hangs on them (ledger lines, refunds, charges, part receipts), so the
  * user and their requests can be deleted. Ledger lines are never edited, but they can be removed in a test database.

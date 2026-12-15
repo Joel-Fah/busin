@@ -356,6 +356,10 @@ export const COMPONENT_NOTES: { name: string; note: string }[] = [
     note: "Figures that compare, such as money by month: a real table whose every figure carries a thin bar scaled to the largest figure in the table. Money takes its state colour: money in green (ok), money out red (bad), waiting or owed amber (warn), payouts blue (info), and a figure that can go either way, like a margin, the colour of its sign, in its text too. A dot beside each heading repeats the colour and the heading names the measure, so colour is never the only sign. The current row is full strength and says why in words; the others are softer. A trend (TrendChip) compares this month with the last: an arrow, the percentage and words, green when the change is good news for that figure and red when it is not. An amount from 100,000 XAF is written short in the reader's language (120K XAF, 1.2M XAF; 120 k XAF, 1,2 M XAF) with the exact amount in the tooltip on hover and focus, and read whole by screen readers (Amount, and the full figures of a BarTable row). Numbers stay readable as text; the bars are hidden from screen readers.",
   },
   {
+    name: "Plan with BusIn",
+    note: "The school's plan on Billing: a chip for where it stands, the free trial's two limits as figures, what the trial leaves out in plain words, BusIn's charge, and Accept billing behind a dialog that says what it costs. Elsewhere in the portal a notice (PlanNotice) shows only when an administrator has something to do: an invoice near or past its date, approvals paused, or a trial ending or over.",
+  },
+  {
     name: "Price breakdown",
     note: "What a price means per way of paying: what the student pays, BusIn's charge, the transfer cost and what the school receives, figures right-aligned and the last column bold. Worked out by the database as the price is typed, never by the portal.",
   },

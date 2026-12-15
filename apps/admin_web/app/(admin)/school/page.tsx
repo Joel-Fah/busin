@@ -236,7 +236,7 @@ async function School({ searchParams }: { searchParams: SearchParams }) {
         </Card>
       </form>
 
-      <Card className="flex flex-col gap-4">
+      <Card id="terms" className="flex scroll-mt-6 flex-col gap-4">
         <h2 className="text-xl font-bold">{s.terms.title}</h2>
         <p className="text-sm text-muted">{accepted ? format(s.terms.accepted, { date: acceptedOn, version: school.terms_version ?? "" }) : s.terms.notAccepted}</p>
         {outdated ? <Notice tone="warn">{s.terms.newVersion}</Notice> : null}

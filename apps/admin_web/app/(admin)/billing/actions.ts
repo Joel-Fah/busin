@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { MAX_PRICE, billingSaveError, breakdownLines, parseBillingForm } from "@/lib/billing";
 import { isFeesPaidBy } from "@/lib/payments";
+import { SCHOOL_TERMS_VERSION } from "@/lib/school";
 import { createClient } from "@/lib/supabase/server";
 
 /** Saves the school's billing through the database function, which checks the administrator and every value again. */
@@ -25,7 +26,7 @@ export async function saveBilling(formData: FormData): Promise<void> {
   redirect("/billing?done=saved");
 }
 
-/** Who pays BusIn's charge and the transfer costs (ADR 0029), saved at once through `admin_set_fees_paid_by` (audited). */
+/** Who pays mobile money's transfer costs (ADR 0029), saved at once through `admin_set_fees_paid_by` (audited). */
 export async function saveFeesPaidBy(who: string): Promise<{ ok: boolean }> {
   await requireAdmin();
   if (!isFeesPaidBy(who)) return { ok: false };
@@ -34,6 +35,17 @@ export async function saveFeesPaidBy(who: string): Promise<{ ok: boolean }> {
   if (error) return { ok: false };
   revalidatePath("/billing");
   revalidatePath("/payments");
+  return { ok: true };
+}
+
+/** Ends the free trial: accepts BusIn's billing and, with it, the current school terms (`admin_accept_billing`, audited). */
+export async function acceptBilling(): Promise<{ ok: true } | { ok: false; error: "not_on_trial" | "generic" }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_accept_billing", { p_terms_version: SCHOOL_TERMS_VERSION });
+  if (error) return { ok: false, error: error.message === "not_on_trial" ? "not_on_trial" : "generic" };
+  // The notice in the shell, the limits and Insights all depend on it.
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 

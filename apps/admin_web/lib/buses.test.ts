@@ -36,6 +36,7 @@ describe("bus names", () => {
   it("tells a taken name from a taken plate", () => {
     expect(busSaveErrorKey("23505", 'duplicate key value violates unique constraint "buses_school_name_key"')).toBe("name_taken");
     expect(busSaveErrorKey("23505", 'duplicate key value violates unique constraint "buses_school_id_plate_key"')).toBe("plate_taken");
+    expect(isBusFormErrorKey("trial_buses")).toBe(true);
     expect(isBusFormErrorKey("name_taken")).toBe(true);
   });
 });
@@ -65,6 +66,7 @@ describe("parseBusForm", () => {
 describe("guards and error codes", () => {
   it("maps database codes", () => {
     expect(busSaveErrorKey("23505")).toBe("plate_taken");
+    expect(busSaveErrorKey("55000", "trial_buses")).toBe("trial_buses");
     expect(busSaveErrorKey("23514")).toBe("invalid");
     expect(busSaveErrorKey("PGRST116")).toBe("not_found");
     expect(busSaveErrorKey("42501")).toBe("generic");

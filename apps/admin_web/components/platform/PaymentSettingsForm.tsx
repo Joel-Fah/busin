@@ -74,7 +74,7 @@ export function PaymentSettingsForm({ current, locale, copy, operators, errors, 
 
   const unit = (key: SettingKey) => {
     const kind = SETTING_RULES[key].kind;
-    return kind === "percent" ? copy.units.percent : kind === "xaf" ? copy.units.xaf : key === "hold_days" || key === "payout_days" ? copy.units.days : copy.units.perHour;
+    return kind === "percent" ? copy.units.percent : kind === "xaf" ? copy.units.xaf : key.endsWith("_days") ? copy.units.days : key === "max_starts_per_hour" ? copy.units.perHour : copy.units[key as "trial_students" | "trial_buses" | "trial_staff"];
   };
   const valueText = (key: SettingKey, value: unknown) =>
     typeof value === "boolean" ? (value ? copy.on : copy.off) : SETTING_RULES[key].kind === "percent" ? `${shown(value as number, locale)} %` : `${shown(value as number, locale)} ${unit(key)}`;
@@ -121,7 +121,7 @@ export function PaymentSettingsForm({ current, locale, copy, operators, errors, 
     />
   );
 
-  const estimate = feeEstimate(values.settings, values.rates, EXAMPLE_PRICE, values.settings.charge_semester_xaf);
+  const estimate = feeEstimate(values.settings, values.rates, EXAMPLE_PRICE);
 
   // Enter in a field asks first, as the button does; only the dialog's button saves.
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -208,6 +208,17 @@ export function PaymentSettingsForm({ current, locale, copy, operators, errors, 
               {field("payout_days", copy.hints.payout_days)}
               {field("charge_semester_xaf", copy.hints.charge)}
               {field("charge_month_xaf", copy.hints.charge)}
+            </div>
+          </Card>
+
+          <Card className="flex flex-col gap-5 p-6!">
+            <h2 className="m-0 text-xl font-bold">{copy.groups.trial}</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field("trial_days")}
+              {field("trial_students")}
+              {field("trial_buses")}
+              {field("trial_staff")}
+              {field("late_pause_days")}
             </div>
           </Card>
         </div>

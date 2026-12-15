@@ -173,19 +173,20 @@ export async function resendPayout(_previous: PlatformPaymentState, formData: Fo
 
 /**
  * A school's payment terms: mobile money on or off, the day BusIn's charges start (none: no charges yet), and the
- * school's own charges (none: the platform's).
+ * school's own charges (none: the platform's), and whether it is on a free trial.
  */
 export async function saveSchoolPaymentTerms(_previous: PlatformPaymentState, formData: FormData): Promise<PlatformPaymentState> {
   await requirePlatformAdmin();
   const parsed = parseSchoolTerms(formData);
   if (!parsed.ok) return { ok: false, error: parsed.error };
-  const { school, enabled, chargesFrom, chargeSemester, chargeMonth } = parsed.value;
+  const { school, enabled, chargesFrom, chargeSemester, chargeMonth, trial } = parsed.value;
 
   const supabase = await createClient();
   // A value left out is null in the database: no date, or the platform's charge.
   const { error } = await supabase.rpc("platform_set_school_payment_terms", {
     p_school: school,
     p_enabled: enabled,
+    p_trial: trial,
     ...(chargesFrom ? { p_charges_from: chargesFrom } : {}),
     ...(chargeSemester !== null ? { p_charge_semester_xaf: chargeSemester } : {}),
     ...(chargeMonth !== null ? { p_charge_month_xaf: chargeMonth } : {}),

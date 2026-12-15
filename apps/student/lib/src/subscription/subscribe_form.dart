@@ -278,8 +278,8 @@ class _SubscribeFormState extends ConsumerState<SubscribeForm> {
     final mobile = offersMobile && method == PaymentMethod.mobileMoney;
     _payByMobile = mobile;
     final ready = _stop != null && (mobile || _proof != null) && !_busy && school != null && !billingMissing && (!monthly || month != null);
-    // What the student pays by receipt, BusIn's charge included when the school passes it on; the school's own price
-    // until that is known.
+    // What the student pays by receipt, as the server works it out (the school's price, nothing added); the school's own
+    // price until that is known.
     final price = lines.receipt?.studentPays ?? school?.priceXaf;
     final currency = school?.currency ?? 'XAF';
 

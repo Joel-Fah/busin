@@ -155,7 +155,7 @@ export function SubscribeForm({
   // Installments only while the parts can be two weeks apart before the semester ends (ADR 0022); later, in full.
   const offers = plan !== null && installmentsFit(plan, today, semesterStart, semesterEnd);
   const tooLate = plan !== null && !offers;
-  // What a receipt pays: the school's price, with BusIn's charge when the school passes it on.
+  // What a receipt pays: the school's price, nothing added.
   const price = receiptPrice(breakdown) ?? billing?.price ?? 0;
   const mobileOffered = operators.length > 0;
   const [method, setMethod] = useState<Method>(mobileOffered ? "mobile" : "receipt");

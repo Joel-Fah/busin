@@ -19,6 +19,7 @@ import {
   UserMultiple02Icon,
 } from "@hugeicons/core-free-icons";
 
+import { PlanNotice } from "@/components/billing/PlanNotice";
 import { PlanParts } from "@/components/billing/PlanParts";
 import { PriceBreakdown } from "@/components/billing/PriceBreakdown";
 import { Amount } from "@/components/ui/Amount";
@@ -891,13 +892,32 @@ async function Styleguide() {
         </div>
         <p className="mt-3 max-w-2xl text-sm text-muted">{note("Figures with bars")}</p>
 
+        <h3 className="mt-8 mb-3 text-lg font-bold">Plan with BusIn</h3>
+        <div className="max-w-3xl">
+          <PlanNotice
+            now={0}
+            locale="en"
+            plan={{
+              trial: null,
+              chargeMonth: 1000,
+              chargeSemester: 2000,
+              chargesFrom: null,
+             
+              paused: false,
+              pauseDays: 7,
+              invoice: { number: "BF-2026-000012", amount: 40000, dueDate: "2026-12-15", pauseDate: "2026-12-22", daysLeft: 3 },
+            }}
+          />
+        </div>
+        <p className="mt-3 max-w-2xl text-sm text-muted">{note("Plan with BusIn")}</p>
+
         <h3 className="mt-8 mb-3 text-lg font-bold">Price breakdown</h3>
         <PriceBreakdown
           caption="Price breakdown per way of paying"
           labels={{ method: "Way of paying", studentPays: "Student pays", businCharge: "BusIn's charge", transactionCost: "Transfer cost", schoolReceives: "You receive" }}
           rows={[
-            { method: "Receipt", studentPays: "20,700 XAF", businCharge: "700 XAF", transactionCost: "0 XAF", schoolReceives: "20,000 XAF" },
-            { method: "MTN Mobile Money", studentPays: "21,160 XAF", businCharge: "700 XAF", transactionCost: "418 XAF", schoolReceives: "20,000 XAF" },
+            { method: "Receipt", studentPays: "20,000 XAF", businCharge: "2,000 XAF", transactionCost: "0 XAF", schoolReceives: "18,000 XAF" },
+            { method: "MTN Mobile Money", studentPays: "20,700 XAF", businCharge: "2,000 XAF", transactionCost: "623 XAF", schoolReceives: "18,000 XAF" },
           ]}
         />
         <p className="mt-3 max-w-2xl text-sm text-muted">{note("Price breakdown")}</p>

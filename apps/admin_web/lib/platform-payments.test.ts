@@ -37,6 +37,11 @@ const base: PaymentSettings = {
   payout_days: 14,
   charge_semester_xaf: 0,
   charge_month_xaf: 0,
+  trial_days: 7,
+  trial_students: 10,
+  trial_buses: 1,
+  trial_staff: 3,
+  late_pause_days: 7,
   max_starts_per_hour: 6,
 };
 const zero = { percent: 0, fixed: 0 };
@@ -52,7 +57,7 @@ const ratesOf = (mtn: { deposit: number | null; payout: number | null }, orange 
 describe("serviceFee, as private.service_fee", () => {
   it("is 450 on 20,000 XAF with pawaPay 1%, operators at 0 and a 0.2% margin", () => {
     expect(serviceFee(base, { deposit: zero, payout: zero }, 20000)).toBe(450);
-    const estimate = feeEstimate(base, ratesOf({ deposit: 0, payout: 0 }), 20000, 0);
+    const estimate = feeEstimate(base, ratesOf({ deposit: 0, payout: 0 }), 20000);
     expect(estimate.operators).toEqual([
       expect.objectContaining({ provider: "MTN_MOMO_CMR", fee: 450, studentPays: 20450 }),
       expect.objectContaining({ provider: "ORANGE_CMR", fee: 450, studentPays: 20450 }),
@@ -66,7 +71,7 @@ describe("serviceFee, as private.service_fee", () => {
       { provider: "ORANGE_CMR", operation: "deposit", percent: 0.77, fixed: 0 },
       { provider: "ORANGE_CMR", operation: "payout", percent: 0, fixed: 0 },
     ] as const;
-    expect(feeEstimate(base, rates, 20000, 0).operators).toEqual([
+    expect(feeEstimate(base, rates, 20000).operators).toEqual([
       expect.objectContaining({ provider: "MTN_MOMO_CMR", fee: 700 }),
       expect.objectContaining({ provider: "ORANGE_CMR", fee: 700 }),
     ]);
@@ -80,9 +85,12 @@ describe("serviceFee, as private.service_fee", () => {
     // 20,250 x 1.012 / 0.99 is 20,700 exactly.
     expect(serviceFee(base, { deposit: zero, payout: zero }, 20250)).toBe(450);
     expect(serviceFee(base, { deposit: zero, payout: zero }, 20700)).toBe(500);
-    const estimate = feeEstimate({ ...base, charge_semester_xaf: 700 }, ratesOf({ deposit: 0, payout: 0 }), 20000, 700);
-    expect(estimate.receipt).toBe(20700);
-    expect(estimate.operators[0]).toMatchObject({ studentPays: 21200 });
+  });
+
+  it("leaves BusIn's charge out of what the student pays: it comes from the school's share", () => {
+    const estimate = feeEstimate({ ...base, charge_semester_xaf: 2000 }, ratesOf({ deposit: 0, payout: 0 }), 20000);
+    expect(estimate.receipt).toBe(20000);
+    expect(estimate.operators[0]).toMatchObject({ studentPays: 20450 });
   });
 
   it("counts VAT on pawaPay's share, the smallest fee and a fixed part", () => {
@@ -95,12 +103,12 @@ describe("serviceFee, as private.service_fee", () => {
   it("is the payment's cost only without a payout, and null while a rate is not set", () => {
     expect(serviceFee(base, { deposit: zero, payout: zero }, 20000, false)).toBe(250);
     expect(serviceFee(base, { deposit: { percent: null, fixed: 0 }, payout: zero }, 20000)).toBeNull();
-    const estimate = feeEstimate(base, ratesOf({ deposit: 0.75, payout: null }), 20000, 0);
+    const estimate = feeEstimate(base, ratesOf({ deposit: 0.75, payout: null }), 20000);
     expect(estimate.operators[0]).toEqual({ provider: "MTN_MOMO_CMR", stopped: true });
   });
 
   it("charges no fee on top when the platform withholds it, and the school bears the costs", () => {
-    const estimate = feeEstimate({ ...base, student_fee_allowed: false }, ratesOf({ deposit: 0, payout: 0 }), 20000, 0);
+    const estimate = feeEstimate({ ...base, student_fee_allowed: false }, ratesOf({ deposit: 0, payout: 0 }), 20000);
     expect(estimate.operators[0]).toMatchObject({ studentPays: 20000, fee: 0, transferCost: 400, schoolBears: 400 });
   });
 
@@ -176,6 +184,11 @@ describe("the settings form", () => {
     payout_days: "14",
     charge_semester_xaf: "700",
     charge_month_xaf: "0",
+    trial_days: "7",
+    trial_students: "10",
+    trial_buses: "1",
+    trial_staff: "3",
+    late_pause_days: "7",
     max_starts_per_hour: "6",
     [rateField("MTN_MOMO_CMR", "deposit", "percent")]: "0.75",
     [rateField("ORANGE_CMR", "payout", "percent")]: "",
@@ -261,7 +274,9 @@ describe("a school's payments", () => {
     data.set("charges_from", "2026-12-01");
     data.set("charge_semester_xaf", "");
     data.set("charge_month_xaf", "300");
-    expect(parseSchoolTerms(data)).toEqual({ ok: true, value: { school, enabled: true, chargesFrom: "2026-12-01", chargeSemester: null, chargeMonth: 300 } });
+    expect(parseSchoolTerms(data)).toEqual({ ok: true, value: { school, enabled: true, chargesFrom: "2026-12-01", chargeSemester: null, chargeMonth: 300, trial: false } });
+    data.set("trial", "on");
+    expect(parseSchoolTerms(data)).toMatchObject({ ok: true, value: { trial: true } });
     data.set("charges_from", "2026-02-30");
     expect(parseSchoolTerms(data)).toEqual({ ok: false, error: "bad_date" });
     data.set("charges_from", "");

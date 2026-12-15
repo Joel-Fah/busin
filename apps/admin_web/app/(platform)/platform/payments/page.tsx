@@ -234,6 +234,8 @@ async function Payments() {
                   <p className="m-0 text-xs text-muted">
                     {a.kind === "withdrawal"
                       ? `${w.urgency[a.code === "late" ? "late" : "soon"]} · ${format(w.payBy, { date: day(a.at) })}`
+                      : a.kind === "invoice"
+                      ? `${format(c.alerts.invoiceDue, { date: day(a.at) })}${a.code === "paused" ? ` · ${c.school.paused}` : ""}`
                       : `${a.kind === "payout_account" ? operator(a.code ?? "") : [a.status, a.code].filter(Boolean).join(" · ")}${a.at ? ` · ${when(a.at)}` : ""}`}
                   </p>
                 </div>

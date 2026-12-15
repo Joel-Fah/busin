@@ -58,6 +58,7 @@ export function SchoolPaymentsCard({ schoolId, schoolName, payments, platformCha
   });
   const money = (n: number) => formatAmount(n, locale);
   const terms = payments.terms;
+  const trial = payments.plan?.trial ?? null;
   const enabled = terms?.enabled ?? false;
   const error = save.state && !save.state.ok ? save.state.error : null;
   const on = (key: string) => (error === key ? copy.errors[key as keyof typeof copy.errors] : undefined);
@@ -73,7 +74,8 @@ export function SchoolPaymentsCard({ schoolId, schoolName, payments, platformCha
     const willEnable = data.get("enabled") === "on";
     const from = String(data.get("charges_from") ?? "");
     save.reset();
-    setReview(willEnable ? format(c.confirmOn, { date: from ? dayText(from, locale) : c.noCharges }) : c.confirmOff);
+    const mobile = willEnable ? format(c.confirmOn, { date: from ? dayText(from, locale) : c.noCharges }) : c.confirmOff;
+    setReview(data.get("trial") === "on" ? `${mobile} ${c.confirmTrial}` : mobile);
   };
 
   return (
@@ -87,6 +89,13 @@ export function SchoolPaymentsCard({ schoolId, schoolName, payments, platformCha
         </div>
 
         <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div className="col-span-2" data-testid="school-plan">
+            <dt className="text-muted">{c.plan}</dt>
+            <dd className="m-0 flex flex-wrap items-center gap-2 font-semibold">
+              {trial ? format(trial.over ? c.trialOver : c.onTrial, { n: trial.students, max: trial.maxStudents }) : c.noTrial}
+              {payments.plan?.paused ? <Chip tone="bad">{c.paused}</Chip> : null}
+            </dd>
+          </div>
           <div className="col-span-2">
             <dt className="text-muted">{c.chargesFrom}</dt>
             <dd className="m-0 font-semibold">{terms?.chargesFrom ? dayText(terms.chargesFrom, locale) : c.noDate}</dd>
@@ -193,6 +202,7 @@ export function SchoolPaymentsCard({ schoolId, schoolName, payments, platformCha
         >
           <input type="hidden" name="school" value={schoolId} />
           <Switch name="enabled" label={c.enabled} hint={c.enabledHint} defaultChecked={enabled} />
+          <Switch name="trial" label={c.trial} hint={c.trialHint} defaultChecked={trial !== null} />
           <DatePicker
             id="charges-from"
             name="charges_from"

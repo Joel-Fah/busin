@@ -183,7 +183,7 @@ test("an operator's rate is changed, confirmed, and put back", async ({ context,
 
   // The estimate follows the values as they are typed.
   const rates = start.rates.map((r) => (r === before ? { ...r, percent: next } : r));
-  const expected = feeEstimate(start.settings, rates, 20000, start.settings.charge_semester_xaf).operators[0];
+  const expected = feeEstimate(start.settings, rates, 20000).operators[0];
   await field.fill(String(next));
   if (!("stopped" in expected)) await expect(page.getByTestId("fee-estimate").locator('[data-provider="MTN_MOMO_CMR"]')).toContainText(money(expected.studentPays));
 
@@ -221,7 +221,7 @@ test("a setting is changed, confirmed, and put back", async ({ context, page }) 
   const field = form.getByLabel("Smallest fee (XAF)");
   const minimum = start.settings.fee_min_xaf + 900;
 
-  const expected = feeEstimate({ ...start.settings, fee_min_xaf: minimum }, start.rates, 20000, start.settings.charge_semester_xaf).operators[1];
+  const expected = feeEstimate({ ...start.settings, fee_min_xaf: minimum }, start.rates, 20000).operators[1];
   await field.fill(String(minimum));
   if (!("stopped" in expected)) await expect(page.getByTestId("fee-estimate").locator('[data-provider="ORANGE_CMR"]')).toContainText(money(expected.studentPays));
 

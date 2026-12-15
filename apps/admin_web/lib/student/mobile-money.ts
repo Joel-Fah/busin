@@ -228,7 +228,7 @@ export function linesFromQuote(quote: QuoteRow[] | null | undefined, provider: P
   return { amount: row.amount_xaf, fee: row.fee_xaf, total: row.total_xaf };
 }
 
-/** The price everyone pays by receipt (the school's price, with BusIn's charge when it is passed on). */
+/** The price everyone pays by receipt (the school's price, nothing added). */
 export function receiptPrice(breakdown: BreakdownRow[] | null | undefined): number | null {
   return (breakdown ?? []).find((r) => r.method === "receipt")?.student_pays ?? null;
 }

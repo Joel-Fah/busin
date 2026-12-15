@@ -63,8 +63,8 @@ school portal, platform console, legal texts). The local database has the paymen
   measured in the sandbox (2026-12-15: MTN 0.75% in, 0.30% out; Orange 0.77% in; migration
   `20261215130000_operator_rates.sql`). The payout counted is the school's
   number's operator, not the student's (`20261215140000_fee_by_payout_operator.sql`). Mobile money totals round
-  up to 50 XAF and BusIn's charges are multiples of 50 (`20261215150000_round_fees.sql`). VAT is a setting, at 0. Each school chooses who pays the fees: students (BusIn's charge in the price for
-  every way of paying, mobile money's transfer costs on top, so the school receives its whole price) or the school.
+  up to 50 XAF and BusIn's charges are multiples of 50 (`20261215150000_round_fees.sql`). VAT is a setting, at 0. BusIn's charge per approved student (1,000 XAF a month, 2,000 a semester by default)
+  always comes from the school's share; each school only chooses who pays mobile money's transfer fee.
   BusIn's margin is its per-student charge. A platform switch withholds the fee on top if pawaPay refuses it (its
   sub-merchant terms forbid surcharges).
 - Done: slice 1, data model and settling (#531); slice 2, pawaPay client and functions (#532), setup guide
@@ -85,6 +85,10 @@ school portal, platform console, legal texts). The local database has the paymen
 - Done: withdrawals on request (#581, owner 2026-12-15) instead of weekly payouts: the school asks for an amount on
   `/payments` and gets a date (14 days, a setting), BusIn releases or declines it on `/platform/payments`, a failed one is
   sent again. Migration `20261215120000_withdrawals.sql`, ADR 0029 point 12, school terms version 2026-12-15.
+- Done: free trial, accepting billing and the pause for a late invoice (#585, owner 2026-12-15): ADR 0029 point 13,
+  migration `20261215160000_free_trial.sql` (local only), a plan card on Billing, notices, locked Insights, the settings
+  and a switch per school in the console, school terms (version 2026-12-15, unreleased). Existing schools are not on a
+  trial. Reminders are notices in the portal only. After a trial, BusIn still switches mobile money on itself.
 - `dev` merged in again on 2026-12-15 (#582 trip home alerts, #583 lasting bus updates, #584 who is on board).
 - `dev` merged in again on 2026-11-27 (up to release #577: bus map, stop alerts, gender, web My bus, trips ending by
   themselves); all suites pass.

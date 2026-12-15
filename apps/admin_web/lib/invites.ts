@@ -28,6 +28,7 @@ export type InviteErrorKey =
   | "account_not_active"
   | "last_admin"
   | "live_subscription"
+  | "trial_staff"
   | "generic";
 export type InviteDone = "invited" | "applied" | "cancelled";
 
@@ -35,7 +36,7 @@ export type InviteDone = "invited" | "applied" | "cancelled";
 export function inviteErrorKey(code: string | undefined, message: string | undefined): InviteErrorKey {
   if (
     code === "55000" &&
-    (message === "other_school" || message === "student_account" || message === "account_not_active" || message === "last_admin" || message === "live_subscription")
+    (message === "other_school" || message === "student_account" || message === "account_not_active" || message === "last_admin" || message === "live_subscription" || message === "trial_staff")
   )
     return message;
   if (code === "22023") return message === "invalid_role" ? "invalid_role" : "invalid_email";
@@ -45,7 +46,7 @@ export function inviteErrorKey(code: string | undefined, message: string | undef
 
 export function parseInviteError(value: string | string[] | undefined): InviteErrorKey | null {
   const raw = first(value);
-  return raw === "invalid_email" || raw === "invalid_role" || raw === "self" || raw === "other_school" || raw === "student_account" || raw === "account_not_active" || raw === "last_admin" || raw === "live_subscription" || raw === "generic"
+  return raw === "invalid_email" || raw === "invalid_role" || raw === "self" || raw === "other_school" || raw === "student_account" || raw === "account_not_active" || raw === "last_admin" || raw === "live_subscription" || raw === "trial_staff" || raw === "generic"
     ? raw
     : null;
 }

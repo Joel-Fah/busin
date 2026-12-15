@@ -105,6 +105,7 @@ export type PeopleErrorKey =
   | "active_trip"
   | "upcoming_trips"
   | "no_request"
+  | "trial_staff"
   | "generic";
 
 /**
@@ -115,7 +116,7 @@ export function peopleErrorKey(code: string | undefined, message?: string): Peop
   if (code === "22023" && (message === "reason_too_short" || message === "reason_too_long" || message === "role_family")) return message;
   if (
     code === "55000" &&
-    (message === "account_not_active" || message === "last_admin" || message === "invalid_transition" || message === "live_subscription" || message === "active_trip" || message === "upcoming_trips")
+    (message === "account_not_active" || message === "last_admin" || message === "invalid_transition" || message === "live_subscription" || message === "active_trip" || message === "upcoming_trips" || message === "trial_staff")
   )
     return message;
   if (code === "P0002" && message === "no_request") return message;
@@ -148,6 +149,7 @@ export function isPeopleErrorKey(value: string | undefined): value is PeopleErro
       "active_trip",
       "upcoming_trips",
       "no_request",
+      "trial_staff",
       "generic",
     ].includes(value)
   );

@@ -23,7 +23,9 @@ What it covers, in short:
 - administrators: access only for people who need it (including people added by email, ADR 0015), actions are the
   school's responsibility and are audited; trips left running from an earlier day end automatically;
 - **payments** (ADR 0029): BusIn collects mobile money payments for the school through pawaPay and passes its share on;
-  BusIn's charge per paying student, taken from the balance or invoiced monthly; the school chooses who pays the fees;
+  BusIn's charge per approved student, always from the school's share, taken from the balance or invoiced on the 1st and
+  due on the 15th; the school chooses who pays the mobile money fee; a free trial that ends when billing is accepted;
+  new receipt approvals stop 7 days after the due date of an unpaid invoice;
   a 7-day hold, then withdrawals when the school asks, paid within 14 days (cancelled by the school until sent, or
   declined by BusIn with a reason), to a number confirmed by a second administrator (a replacement used after 7 days);
   refunds decided by the school, BusIn's own errors refunded at its cost;

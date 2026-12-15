@@ -5,6 +5,7 @@
  * database checks everything again; this is for clear figures and early messages.
  */
 import { isUuid } from "./ids";
+import { parsePlan, type Plan } from "./plan";
 import { MAX_AMOUNT, PROVIDERS, isProvider, type Provider } from "./payments";
 
 export { PROVIDERS, isProvider, type Provider };
@@ -142,7 +143,7 @@ export function walletGap(reading: { balance: number; book: number }): { gap: nu
 
 // ---------------------------------------------------------------- alerts
 
-export const ALERT_KINDS = ["payment", "refund", "payout", "payout_account", "withdrawal"] as const;
+export const ALERT_KINDS = ["payment", "refund", "payout", "payout_account", "withdrawal", "invoice"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 export type PaymentAlert = { kind: AlertKind; id: string; schoolId: string; schoolName: string; amount: number | null; status: string; code: string | null; at: string };
@@ -238,6 +239,11 @@ export type PaymentSettings = {
   charge_semester_xaf: number;
   charge_month_xaf: number;
   max_starts_per_hour: number;
+  trial_days: number;
+  trial_students: number;
+  trial_buses: number;
+  trial_staff: number;
+  late_pause_days: number;
 };
 
 export type SettingKey = keyof PaymentSettings;
@@ -255,6 +261,11 @@ export const SETTING_RULES: Record<SettingKey, { kind: "percent" | "xaf" | "coun
   charge_semester_xaf: { kind: "xaf", min: 0, max: MAX_AMOUNT },
   charge_month_xaf: { kind: "xaf", min: 0, max: MAX_AMOUNT },
   max_starts_per_hour: { kind: "count", min: 1, max: 60 },
+  trial_days: { kind: "count", min: 1, max: 90 },
+  trial_students: { kind: "count", min: 1, max: 1000 },
+  trial_buses: { kind: "count", min: 1, max: 100 },
+  trial_staff: { kind: "count", min: 1, max: 100 },
+  late_pause_days: { kind: "count", min: 0, max: 60 },
 };
 /** What is paid by mobile money, BusIn's charges and the smallest fee are multiples of this (round amounts, ADR 0029). */
 export const ROUND_XAF = 50;
@@ -275,9 +286,14 @@ const DEFAULTS: PaymentSettings = {
   hold_days: 7,
   payout_min_xaf: 5000,
   payout_days: 14,
-  charge_semester_xaf: 0,
-  charge_month_xaf: 0,
+  charge_semester_xaf: 2000,
+  charge_month_xaf: 1000,
   max_starts_per_hour: 6,
+  trial_days: 7,
+  trial_students: 10,
+  trial_buses: 1,
+  trial_staff: 3,
+  late_pause_days: 7,
 };
 
 /** Reads `platform_payment_settings`' answer; a rate missing from it reads as not set. */
@@ -417,12 +433,12 @@ export type FeeEstimate = { provider: Provider; studentPays: number; fee: number
 
 /**
  * What a student pays by mobile money for a price, per operator, as `price_breakdown` works it out for a school whose
- * students pay the fees: BusIn's charge in the price, then the fee on top when the platform allows it. Without the fee on
+ * students pay the fee: the school's price, then the fee on top when the platform allows it. BusIn's charge comes from
+ * the school's share, so it is not here. Without the fee on
  * top, the school bears the transfer costs. The payout counted is the dearest operator's, as for a school without a payout
  * number (`private.payout_provider`). An estimate: the database's figures are the ones charged.
  */
-export function feeEstimate(settings: PaymentSettings, rates: readonly ProviderRate[], price: number, charge: number): { receipt: number; operators: FeeEstimate[] } {
-  const amount = price + charge;
+export function feeEstimate(settings: PaymentSettings, rates: readonly ProviderRate[], amount: number): { receipt: number; operators: FeeEstimate[] } {
   const rateOf = (provider: Provider, operation: ProviderOperation) => {
     const r = rates.find((x) => x.provider === provider && x.operation === operation);
     return { percent: r?.percent ?? null, fixed: r?.fixed ?? 0 };
@@ -445,6 +461,7 @@ export function feeEstimate(settings: PaymentSettings, rates: readonly ProviderR
 // ---------------------------------------------------------------- one school
 
 export type SchoolPayments = {
+  plan: Plan | null;
   terms: { enabled: boolean; chargesFrom: string | null; chargeSemester: number | null; chargeMonth: number | null; updatedAt: string | null } | null;
   feesPaidBy: "student" | "school";
   balance: { available: number; onHold: number; owed: number };
@@ -463,6 +480,7 @@ export function parseSchoolPayments(json: unknown): SchoolPayments | null {
   const balance = obj(root.balance) ?? {};
   const account = obj(root.payout_account);
   return {
+    plan: parsePlan(root.plan),
     terms: terms
       ? {
           enabled: terms.enabled === true,
@@ -490,7 +508,7 @@ export function parseSchoolPayments(json: unknown): SchoolPayments | null {
   };
 }
 
-export type SchoolTerms = { school: string; enabled: boolean; chargesFrom: string | null; chargeSemester: number | null; chargeMonth: number | null };
+export type SchoolTerms = { school: string; enabled: boolean; chargesFrom: string | null; chargeSemester: number | null; chargeMonth: number | null; trial: boolean };
 
 const isIsoDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
 
@@ -511,7 +529,7 @@ export function parseSchoolTerms(formData: FormData): { ok: true; value: SchoolT
   const semester = charge("charge_semester_xaf");
   const month = charge("charge_month_xaf");
   if (semester === false || month === false) return { ok: false, error: "bad_charge" };
-  return { ok: true, value: { school, enabled: enabled === "on" || enabled === "true", chargesFrom: from || null, chargeSemester: semester, chargeMonth: month } };
+  return { ok: true, value: { school, enabled: enabled === "on" || enabled === "true", chargesFrom: from || null, chargeSemester: semester, chargeMonth: month, trial: formData.get("trial") === "on" } };
 }
 
 // ---------------------------------------------------------------- infrastructure costs and the wallet

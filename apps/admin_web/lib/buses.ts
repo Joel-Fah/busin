@@ -43,7 +43,7 @@ export function parseBusForm(form: {
   return { ok: true, value: { plate, name, capacity, inService: form.get("in_service") === "on" } };
 }
 
-export type BusSaveErrorKey = "plate_taken" | "name_taken" | "invalid" | "not_found" | "generic";
+export type BusSaveErrorKey = "plate_taken" | "name_taken" | "invalid" | "not_found" | "trial_buses" | "generic";
 
 /** Maps a database error from saving a bus. 23505 is a unique rule: the name (its index is named) or the plate. */
 export function busSaveErrorKey(code: string | undefined, message?: string): BusSaveErrorKey {
@@ -52,6 +52,8 @@ export function busSaveErrorKey(code: string | undefined, message?: string): Bus
       return message?.includes("buses_school_name_key") ? "name_taken" : "plate_taken";
     case "23514":
       return "invalid";
+    case "55000":
+      return message === "trial_buses" ? "trial_buses" : "generic";
     case "PGRST116":
       return "not_found";
     default:
@@ -61,7 +63,7 @@ export function busSaveErrorKey(code: string | undefined, message?: string): Bus
 
 export type BusFormErrorKey = BusFormError | BusSaveErrorKey;
 
-const FORM_ERRORS: readonly string[] = ["plate", "name", "capacity", "plate_taken", "name_taken", "invalid", "not_found", "generic"];
+const FORM_ERRORS: readonly string[] = ["plate", "name", "capacity", "plate_taken", "name_taken", "invalid", "not_found", "trial_buses", "generic"];
 
 export function isBusFormErrorKey(value: string | undefined): value is BusFormErrorKey {
   return value !== undefined && FORM_ERRORS.includes(value);

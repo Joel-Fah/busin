@@ -32,18 +32,19 @@ payment.
    payment and 0.30% of a payout or refund, Orange 0.77% of a payment and nothing on the others. BusIn counts them until
    pawaPay confirms otherwise in writing; they are platform settings, like the VAT on pawaPay's fee (0 for now).
    BusIn's margin, which has to cover its infrastructure and the
-   service, is its charge per paying student (each approved subscription, whatever the payment method, from the date
-   the school accepted the payment terms), fixed when the request is made and taken from the school's balance.
-   **Each school chooses who pays these fees**, where it sets its price, with a breakdown per way of paying
+   service, is its charge per approved student (1,000 XAF a month or 2,000 a semester unless a school has its own,
+   whatever the payment method, from the date its charges start), worked out when the request is approved. **It always
+   comes from the school's share** (owner, 2026-12-15): students pay exactly the price their school sets.
+   **Each school chooses who pays mobile money's transfer fee**, where it sets its price, with a breakdown per way of paying
    (`price_breakdown`): what the student pays, BusIn's charge, the transfer costs and what the school receives.
-   - Students (the default): BusIn's charge is in the price for every way of paying, and paying by mobile money adds a
-     fee worked out per operator so that, once the payment and the payout are paid for, the school receives exactly its
-     price (plus 0.2% for rounding). On a 20,000 XAF pass with a 700 XAF charge: 20,700 by receipt;
-     by mobile money 21,400 with either operator, for a school paid on an MTN number. What is paid by mobile money is
+   - Students (the default): paying by mobile money adds a fee worked out per operator so that the payment and the
+     payout are paid for (plus 0.2% for rounding). On a 20,000 XAF semester pass: 20,000 by receipt; by mobile money
+     20,700 with either operator, for a school paid on an MTN number. The school receives 18,000 either way, its price
+     less BusIn's 2,000. What is paid by mobile money is
      rounded up to a multiple of 50 XAF, and BusIn's own charges are multiples of 50 (owner, 2026-12-15). The payout counted is that
      of the school's number, or of the dearest operator until it has one (`private.payout_provider`).
-   - The school: students pay the price only; the charge and the transfer costs (a `transaction_fee` ledger row) come out
-     of the school's share.
+   - The school: students pay the price only, however they pay; the transfer costs (a `transaction_fee` ledger row) come
+     out of the school's share too.
 
    BusIn holds the money in its pawaPay wallet. The school's share is written to its ledger (`school_ledger`, one signed
    row per movement, never edited), available after a hold (7 days). The school asks for a withdrawal (point 12), paid to
@@ -69,7 +70,7 @@ payment.
     includes the sub-merchant terms (Appendix 1), which pawaPay can enforce against the school directly. Those terms
     forbid surcharging end users (Appendix 1, 3.5.1), and the mobile money fee could read as one. Until pawaPay confirms
     in writing that it may stand, the platform can withhold it (`student_fee_allowed`): schools that chose students then
-    still pass BusIn's charge on (it applies to every way of paying) but bear the transfer costs.
+    bear the transfer costs.
 
 12. **Withdrawals on request** (owner, 2026-12-15; replaces the payout of the whole balance every Monday). An
     administrator asks for an amount between the minimum and the available balance, and is told the date it is paid by:
@@ -83,6 +84,21 @@ payment.
     - A failed payout is sent again as a new one, as pawaPay knows a payout by its id, with the first date.
     - The console warns 3 days before a date and when it is past. Money asked for counts as held for schools.
     - With the 7-day hold, a student's payment can reach the school at most about three weeks after it is made.
+
+13. **Free trial, accepting billing, late invoices** (owner, 2026-12-15). All the numbers below are platform settings.
+    - A school the platform creates starts on a free trial: 7 days from its first approval or 10 approved students,
+      whichever ends first. Those students stay free for that pass. Schools that existed before are not put on one; the
+      platform can switch it on or off per school.
+    - During it: receipts, codes, scans, trips, live tracking and notifications, with 1 bus and up to 3 staff. Mobile
+      money, withdrawals and Insights come after.
+    - When it is over, approvals stop until an administrator accepts billing (`admin_accept_billing`, audited), which
+      accepts the school terms and starts the charges that day. The charge is worked out at approval, so requests
+      collected during the trial are not free when approved later.
+    - An invoice is issued on the 1st and due on the 15th. The portal shows a notice from 3 days before. 7 days after
+      the due date, new approvals by receipt pause until it is paid. Approved students keep riding, and requests paid by
+      mobile money are still approved, as that money passes through BusIn. This is what makes a school that only takes
+      receipts pay.
+    - The rules are triggers, so no client can get round them. Reminders are notices in the portal only, no email yet.
 
 ## Consequences
 - The receipt flow is unchanged; mobile money is one more way to reach the same approved subscription.

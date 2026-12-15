@@ -41,7 +41,11 @@ const en: SchoolTerms = {
     },
     {
       title: "Fees and BusIn's charge",
-      body: "BusIn charges your school an amount for each paying student (each subscription approved, however it was paid), from the date agreed with your school. It is taken from your school's balance, or invoiced on the 1st of the month when the balance cannot cover it, due in 14 days. Your school chooses who pays the fees: its students (BusIn's charge in the price, and mobile money's transfer costs on top when they pay that way) or the school (both out of its share). Billing shows what students pay and what your school receives.",
+      body: "BusIn charges your school an amount for each student it approves, however the student paid, from the day your school accepts billing or the date agreed with it. The charge always comes from your school's share: BusIn never adds it to the price students pay. It is taken from your school's balance, or invoiced on the 1st of the month when the balance cannot cover it, due on the 15th. Moving mobile money costs a separate fee, and your school chooses who pays it: the students who pay that way, on top of the price, or the school, out of its share. Billing shows the amount of the charge, what students pay and what your school receives.",
+    },
+    {
+      title: "Free trial and late invoices",
+      body: "A new school can start with a free trial, limited in days and in approved students, whichever ends first; Billing shows both limits and what the trial leaves out. Students approved during the trial stay free for that pass. When the trial ends, your school approves no more students until an administrator accepts billing; nothing is charged before that. If an invoice is still unpaid 7 days after its due date, new approvals of receipts stop until it is paid. Students already approved keep riding, and requests paid by mobile money are still approved.",
     },
     {
       title: "Holding and paying out",
@@ -96,7 +100,11 @@ const fr: SchoolTerms = {
     },
     {
       title: "Frais et frais de service de BusIn",
-      body: "BusIn facture à votre école un montant par étudiant payant (chaque abonnement approuvé, quel que soit le mode de paiement), à partir de la date convenue avec votre école. Il est prélevé sur le solde de votre école, ou facturé le 1er du mois quand le solde ne suffit pas, payable sous 14 jours. Votre école choisit qui paie les frais : ses étudiants (les frais de BusIn dans le prix, et le coût du transfert mobile money en plus quand ils paient ainsi) ou l'école (les deux pris sur sa part). Facturation montre ce que paient les étudiants et ce que reçoit votre école.",
+      body: "BusIn facture à votre école un montant par étudiant approuvé, quel que soit le moyen de paiement de l'étudiant, à partir du jour où votre école accepte la facturation ou de la date convenue avec elle. Ce montant est toujours pris sur la part de votre école : BusIn ne l'ajoute jamais au prix payé par les étudiants. Il est prélevé sur le solde de votre école, ou facturé le 1er du mois quand le solde ne suffit pas, payable au plus tard le 15. Transférer de l'argent par mobile money coûte des frais à part, et votre école choisit qui les paie : les étudiants qui paient ainsi, en plus du prix, ou l'école, sur sa part. Facturation montre le montant facturé, ce que paient les étudiants et ce que reçoit votre école.",
+    },
+    {
+      title: "Essai gratuit et factures en retard",
+      body: "Une nouvelle école peut commencer par un essai gratuit, limité en jours et en étudiants approuvés, au premier des deux atteint ; Facturation montre ces deux limites et ce que l'essai ne comprend pas. Les étudiants approuvés pendant l'essai restent gratuits pour ce pass. À la fin de l'essai, votre école n'approuve plus d'étudiants tant qu'un administrateur n'a pas accepté la facturation ; rien n'est facturé avant. Si une facture est encore impayée 7 jours après son échéance, les nouvelles approbations de reçus s'arrêtent jusqu'à son paiement. Les étudiants déjà approuvés continuent de prendre le bus, et les demandes payées par mobile money sont toujours approuvées.",
     },
     {
       title: "Attente et versements",

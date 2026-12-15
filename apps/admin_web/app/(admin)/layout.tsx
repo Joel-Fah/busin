@@ -2,10 +2,12 @@ import { Suspense } from "react";
 
 import { BrandIntro } from "@/components/brand/BrandIntro";
 import { type NavKey } from "@/components/nav/FloatingNav";
+import { PlanNotice } from "@/components/billing/PlanNotice";
 import { LiveFloatingNav } from "@/components/nav/LiveFloatingNav";
 import { RoughFilter } from "@/components/ui/RoughFilter";
 import { requireAdmin } from "@/lib/auth";
 import { getMessages } from "@/lib/i18n/server";
+import { loadPlan } from "@/lib/plan-data";
 import { createClient } from "@/lib/supabase/server";
 
 // Everything in the shell depends on who is signed in, so it renders at request time
@@ -42,12 +44,14 @@ async function waitingCounts(): Promise<Partial<Record<NavKey, number>>> {
 async function AdminShell({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
   const { locale, t } = await getMessages();
+  const [plan, counts] = await Promise.all([loadPlan(), waitingCounts()]);
 
   return (
     <div lang={locale}>
       <BrandIntro />
       <RoughFilter />
       <main className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-[clamp(1rem,4vw,2.5rem)] pt-8 pb-44">
+        <PlanNotice plan={plan} now={new Date().getTime()} locale={locale} />
         {children}
       </main>
       <LiveFloatingNav
@@ -60,7 +64,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         ]}
         profile={{ name: admin.fullName || admin.email, avatarUrl: admin.avatarUrl, href: "/profile", also: ["/stops", "/buses", "/semesters", "/academics", "/school", "/billing", "/payments"] }}
         text={t.nav}
-        counts={await waitingCounts()}
+        counts={counts}
       />
     </div>
   );

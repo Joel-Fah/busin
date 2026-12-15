@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { GraphExplorer } from "@/components/insights/GraphExplorer";
 import { InsightsEmpty } from "@/components/insights/InsightsEmpty";
+import { InsightsLocked } from "@/components/insights/InsightsLocked";
 import { InsightsExplorer } from "@/components/insights/InsightsExplorer";
 import { SuggestionsExplorer } from "@/components/insights/SuggestionsExplorer";
 import { ProximityExplorer } from "@/components/insights/ProximityExplorer";
@@ -12,7 +13,9 @@ import { getMessages } from "@/lib/i18n/server";
 import { DEFAULT_LOAD_PERIOD, parseInsightView, parseLoadPeriod } from "@/lib/insights";
 import { loadProximity, loadRouteOverlay, loadStopLoads, loadSuggestions } from "@/lib/insights-data";
 import { graphIsEmpty, loadIsEmpty, proximityIsEmpty, suggestionsAreEmpty } from "@/lib/insights-empty";
+import { planCatalogues } from "@/lib/i18n/plan";
 import { mapConfig } from "@/lib/map/config";
+import { loadPlan } from "@/lib/plan-data";
 
 export const metadata: Metadata = { title: "Insights" };
 
@@ -32,6 +35,8 @@ export default function InsightsPage({ searchParams }: { searchParams: SearchPar
 async function Insights({ searchParams }: { searchParams: SearchParams }) {
   const admin = await requireAdmin();
   const { locale, t } = await getMessages();
+  // Not part of a free trial: nothing is loaded for it.
+  if ((await loadPlan())?.trial) return <InsightsLocked title={t.insights.title} copy={planCatalogues[locale].insights} />;
   const config = mapConfig();
   const query = await searchParams;
   const mapProps = { provider: config.provider, styleUrl: config.styleUrl, accessToken: config.accessToken, zoom: config.fallbackZoom };

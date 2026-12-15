@@ -19,7 +19,7 @@ import {
   type TestUser,
 } from "./support";
 
-// The school's payment screens (ADR 0029): who pays the fees and the breakdown on Billing, the Payments page (balance,
+// The school's payment screens (ADR 0029): who pays the mobile money fee and the breakdown on Billing, the Payments page (balance,
 // refunds to decide, payments, payout number, invoices, the ledger export) and mobile money on a subscription. Payments
 // and refunds are written with the service role as pawaPay's results would leave them; ledger lines this test adds carry
 // its own note and are removed at the end.
@@ -141,18 +141,18 @@ test.afterAll(async () => {
   for (const user of [admin, colleague]) if (user) await deleteUser(user);
 });
 
-test("Billing: who pays the fees is saved, and the breakdown follows the price as it is typed", async ({ page, context }) => {
+test("Billing: who pays the mobile money fee is saved, and the breakdown follows the price as it is typed", async ({ page, context }) => {
   await signInBrowser(context, admin);
   await page.goto("/billing");
-  await expect(page.getByRole("heading", { name: "Who pays the fees?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Who pays the mobile money fee?" })).toBeVisible();
   await expect(page.getByTestId("price-breakdown")).toBeVisible();
 
   await page.getByRole("radio", { name: /^The school/ }).check();
-  await expect(page.getByText("Saved: the school pays the fees.")).toBeVisible();
+  await expect(page.getByText("Saved: the school pays the mobile money fee.")).toBeVisible();
   await expect.poll(async () => (await serviceClient().from("schools").select("fees_paid_by").eq("id", SEED.schoolId).single()).data?.fees_paid_by).toBe("school");
 
   await page.getByRole("radio", { name: /^Students/ }).check();
-  await expect(page.getByText("Saved: students pay the fees.")).toBeVisible();
+  await expect(page.getByText("Saved: students pay the mobile money fee.")).toBeVisible();
 
   // The figures come from the database, for the typed price, before it is saved.
   await page.getByLabel("Price of one period, in XAF").fill("25000");

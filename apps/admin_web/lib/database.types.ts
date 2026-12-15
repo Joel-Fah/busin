@@ -981,14 +981,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "amount_xaf": number | null,"billing_period": string | null,"charge_xaf": number | null,"created_at": string,"id": string,"installment_plan": string | null,"payment_method": string,"payment_mode": string,"period_end": string | null,"period_start": string | null,"proof_path": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"school_id": string,"semester_id": string,"status": Database["public"]['Enums']["subscription_status"],"stop_id": string,"student_id": string,"updated_at": string
+                    "amount_xaf": number | null,"billing_period": string | null,"created_at": string,"id": string,"installment_plan": string | null,"payment_method": string,"payment_mode": string,"period_end": string | null,"period_start": string | null,"proof_path": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"school_id": string,"semester_id": string,"status": Database["public"]['Enums']["subscription_status"],"stop_id": string,"student_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_xaf"?: number | null,"billing_period"?: string | null,"charge_xaf"?: number | null,"created_at"?: string,"id"?: string,"installment_plan"?: string | null,"payment_method"?: string,"payment_mode"?: string,"period_end"?: string | null,"period_start"?: string | null,"proof_path"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id": string,"semester_id": string,"status"?: Database["public"]['Enums']["subscription_status"],"stop_id": string,"student_id": string,"updated_at"?: string
+                    "amount_xaf"?: number | null,"billing_period"?: string | null,"created_at"?: string,"id"?: string,"installment_plan"?: string | null,"payment_method"?: string,"payment_mode"?: string,"period_end"?: string | null,"period_start"?: string | null,"proof_path"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id": string,"semester_id": string,"status"?: Database["public"]['Enums']["subscription_status"],"stop_id": string,"student_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "amount_xaf"?: number | null,"billing_period"?: string | null,"charge_xaf"?: number | null,"created_at"?: string,"id"?: string,"installment_plan"?: string | null,"payment_method"?: string,"payment_mode"?: string,"period_end"?: string | null,"period_start"?: string | null,"proof_path"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id"?: string,"semester_id"?: string,"status"?: Database["public"]['Enums']["subscription_status"],"stop_id"?: string,"student_id"?: string,"updated_at"?: string
+                    "amount_xaf"?: number | null,"billing_period"?: string | null,"created_at"?: string,"id"?: string,"installment_plan"?: string | null,"payment_method"?: string,"payment_mode"?: string,"period_end"?: string | null,"period_start"?: string | null,"proof_path"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"school_id"?: string,"semester_id"?: string,"status"?: Database["public"]['Enums']["subscription_status"],"stop_id"?: string,"student_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1125,7 +1125,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_accept_school_terms":
+            "admin_accept_billing":
+{ Args: { "p_terms_version": string }; Returns: undefined
+                           },
+"admin_accept_school_terms":
 { Args: { "p_version": string }; Returns: undefined
                            },
 "admin_area_counts":
@@ -1182,6 +1185,9 @@ isOneToOne: false
                            },
 "admin_payment_summary":
 { Args: { "p_months"?: number }; Returns: Json
+                           },
+"admin_plan":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_propose_payout_account":
 { Args: { "p_account_name": string,"p_phone": string,"p_provider": string }; Returns: string
@@ -1516,7 +1522,7 @@ isOneToOne: false
 { Args: { "p_fixed_xaf"?: number,"p_operation": string,"p_percent": number,"p_provider": string }; Returns: undefined
                            },
 "platform_set_school_payment_terms":
-{ Args: { "p_charge_month_xaf"?: number,"p_charge_semester_xaf"?: number,"p_charges_from"?: string,"p_enabled": boolean,"p_school": string }; Returns: undefined
+{ Args: { "p_charge_month_xaf"?: number,"p_charge_semester_xaf"?: number,"p_charges_from"?: string,"p_enabled": boolean,"p_school": string,"p_trial"?: boolean }; Returns: undefined
                            },
 "platform_set_school_status":
 { Args: { "p_active": boolean,"p_school_id": string }; Returns: undefined
@@ -1641,11 +1647,6 @@ isOneToOne: false
               "amount_xaf": number,"currency": string,"fee_xaf": number,"id": string,"provider": string,"total_xaf": number
             }[]
                            },
-"trip_updates":
-{ Args: { "p_trip_id": string }; Returns: {
-              "at": string,"kind": string,"stop_id": string,"stop_name": string
-            }[]
-                           },
 "start_trip":
 { Args: { "p_trip_id": string }; Returns: undefined
                            },
@@ -1667,6 +1668,11 @@ isOneToOne: false
                            },
 "trip_trail":
 { Args: { "p_trip_id": string }; Returns: Json
+                           },
+"trip_updates":
+{ Args: { "p_trip_id": string }; Returns: {
+              "at": string,"kind": string,"stop_id": string,"stop_name": string
+            }[]
                            },
 "unregister_device_token":
 { Args: { "p_token": string }; Returns: undefined
