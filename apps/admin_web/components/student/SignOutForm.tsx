@@ -4,6 +4,7 @@ import { Logout01Icon } from "@hugeicons/core-free-icons";
 import { useTransition } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { forgetUpdates } from "@/lib/student/bus-history";
 import { clearKeys } from "@/lib/student/key-store";
 import { disablePush } from "@/lib/student/push";
 import { signOutStudent } from "@/lib/student/actions";
@@ -23,6 +24,7 @@ export function SignOutForm({ label }: { label: string }) {
       onClick={() =>
         start(async () => {
           await clearKeys();
+          forgetUpdates();
           await disablePush().catch(() => undefined);
           navigator.serviceWorker?.controller?.postMessage("clear");
           await signOutStudent();

@@ -54,7 +54,7 @@ test("a message carries wording in the phone's language and only ids as data", (
 });
 
 test("no personal text is ever put in a notification", () => {
-  for (const kind of ["subscription_approved", "subscription_rejected", "subscription_revoked", "subscription_restored", "school_notice", "bus_near_stop", "crew_assigned", "installment_paid", "installment_rejected", "installment_due", "payment_completed", "payment_failed", "refund_completed", "refund_failed", "refund_declined", "trip_still_running", "trip_started", "bus_at_stop", "bus_left_stop", "bus_at_campus", "trip_at_campus", "trip_auto_ended"] as const) {
+  for (const kind of ["subscription_approved", "subscription_rejected", "subscription_revoked", "subscription_restored", "school_notice", "bus_near_stop", "crew_assigned", "installment_paid", "installment_rejected", "installment_due", "payment_completed", "payment_failed", "refund_completed", "refund_failed", "refund_declined", "trip_still_running", "trip_started", "bus_at_stop", "bus_left_stop", "bus_at_campus", "trip_at_campus", "trip_auto_ended", "trip_home_started", "bus_left_campus", "bus_near_home"] as const) {
     for (const locale of ["en", "fr"] as const) {
       const message = buildMessage(token(1), kind, "x", locale).message as { notification?: { title: string; body: string }; data: Record<string, string> };
       // A kind the app draws itself carries its words in the data.
@@ -229,7 +229,7 @@ test("the campus alert reaches the crew's Android phone as a data message with i
 });
 
 test("stop alerts open My bus on the web", () => {
-  for (const kind of ["trip_started", "bus_at_stop", "bus_left_stop", "bus_at_campus"] as const) assert.equal(webRoute(kind), "/app/bus");
+  for (const kind of ["trip_started", "bus_at_stop", "bus_left_stop", "bus_at_campus", "trip_home_started", "bus_left_campus", "bus_near_home"] as const) assert.equal(webRoute(kind), "/app/bus");
 });
 
 test("a trip ended by itself reaches the crew as a plain notification the installed apps already show", () => {

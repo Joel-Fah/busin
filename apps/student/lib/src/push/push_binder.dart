@@ -73,11 +73,14 @@ class _PushBinderState extends ConsumerState<PushBinder> {
       'bus_at_stop' => l10n.pushForegroundAtStop,
       'bus_left_stop' => l10n.pushForegroundLeftStop,
       'bus_at_campus' => l10n.pushForegroundAtCampus,
+      'trip_home_started' => l10n.pushForegroundTripHomeStarted,
+      'bus_left_campus' => l10n.pushForegroundLeftCampus,
+      'bus_near_home' => l10n.pushForegroundNearHome,
       _ => null,
     };
     if (bus != null) {
       // A trip started: the list of running buses is read again, so My bus shows it at once.
-      if (message.kind == 'trip_started') ref.invalidate(runningBusesProvider);
+      if (message.kind == 'trip_started' || message.kind == 'trip_home_started') ref.invalidate(runningBusesProvider);
       _show(bus, message);
       return;
     }

@@ -68,8 +68,8 @@ test("a subscriber follows the running bus live, with its arrival at their stop"
   await expect(status).toContainText("Going to school");
   await expect(status.getByLabel(/Estimated arrival: \d+ min/)).toBeVisible();
   // The newest update shows on the closed fold, and over the map.
-  await expect(page.getByTestId("bus-update")).toHaveText(`Following Bus ${tag} · Going to school`);
-  await expect(page.getByRole("status").filter({ hasText: `Following Bus ${tag}` })).toBeVisible();
+  await expect(page.getByTestId("bus-update")).toHaveText(`Bus ${tag} started its trip · Going to school`);
+  await expect(page.getByRole("status").filter({ hasText: `Bus ${tag} started its trip` })).toBeVisible();
   await expect(page.getByLabel("Map of the bus, your stop and the stops around")).toBeVisible();
   await expect(page.getByTestId("bus-news")).toHaveCount(0);
 
@@ -89,5 +89,17 @@ test("a subscriber follows the running bus live, with its arrival at their stop"
   const list = page.getByTestId("bus-updates");
   await expect(list).toBeVisible();
   await expect(list).toContainText(/Almost at your stop/);
-  await expect(list).toContainText(`Following Bus ${tag}`);
+  await expect(list).toContainText(`Bus ${tag} started its trip`);
+
+  // Closed while the bus reaches the stop and drives on: opened again, the list has what happened meanwhile, and kept
+  // what this browser noticed before.
+  await page.goto("about:blank");
+  await db.from("live_positions").upsert({ bus_id: busId, school_id: SEED.schoolId, trip_id: tripId, location: point(3.8399, 11.49596), speed_mps: 1, source: "phone", recorded_at: new Date().toISOString() });
+  await db.from("live_positions").upsert({ bus_id: busId, school_id: SEED.schoolId, trip_id: tripId, location: point(3.8344, 11.49596), speed_mps: 6, source: "phone", recorded_at: new Date().toISOString() });
+  await page.goto("/app/bus");
+  await expect(page.getByTestId("bus-update")).toHaveText("The bus has passed your stop");
+  await page.getByRole("button", { name: /Live updates, \d+/ }).click();
+  await expect(list).toContainText(/Almost at your stop/);
+  await expect(list).toContainText(/At /);
+  await expect(list.getByText("The bus has passed your stop")).toHaveCount(1);
 });

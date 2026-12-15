@@ -28,6 +28,7 @@ import '../models/student_area.dart';
 import '../models/subscription.dart';
 import '../models/subscription_event.dart';
 import '../models/trip.dart';
+import '../models/trip_event.dart';
 import 'page.dart';
 
 /// The repositories the client apps use. Every method loads only what its screen
@@ -399,6 +400,9 @@ abstract interface class LivePositionsRepository {
   /// Where the bus has been on this running trip (thinned, simplified), oldest first. Empty for a trip that has ended,
   /// or for someone who may not follow buses.
   Future<List<GeoPoint>> tripTrail(String tripId);
+
+  /// What happened on this running trip so far, oldest first. Empty in the same cases as [tripTrail].
+  Future<List<TripEvent>> tripUpdates(String tripId);
 
   /// Sends the bus position from the phone on board (ops driver mode). Returns false when the server dropped it (too
   /// soon after the last one, or too imprecise). [NotAllowed] for anyone but the person sharing this trip's bus.

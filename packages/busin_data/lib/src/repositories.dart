@@ -883,6 +883,12 @@ class SupabaseLivePositionsRepository implements LivePositionsRepository {
       guarded(() async => lineFromGeoJson(await _client.rpc<dynamic>('trip_trail', params: {'p_trip_id': tripId})));
 
   @override
+  Future<List<TripEvent>> tripUpdates(String tripId) => guarded(() async {
+        final rows = await _client.rpc<List<dynamic>>('trip_updates', params: {'p_trip_id': tripId});
+        return [for (final r in rows) ?TripEvent.fromRow(Map<String, dynamic>.from(r as Map))];
+      });
+
+  @override
   Future<bool> publish({
     required String tripId,
     required GeoPoint position,

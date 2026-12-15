@@ -34,8 +34,11 @@ npx supabase secrets set --env-file <file> --project-ref <ref>
 
 ## pawaPay's dashboard
 
-- Callback URL for deposits (and later refunds and payouts):
-  `https://<project-ref>.supabase.co/functions/v1/pawapay-callback`. Put the same address in `PAWAPAY_CALLBACK_URL`.
+- Callback URLs: the same address for deposits, payouts and refunds,
+  `https://<project-ref>.supabase.co/functions/v1/pawapay-callback`. Put it in `PAWAPAY_CALLBACK_URL` too, exactly as
+  typed in the dashboard (pawaPay signs it). BusIn does not use pawaPay's checkout page: leave that one empty, or give
+  the same address if the form requires it (a callback that is not a deposit, payout or refund is ignored).
+- Until the function is deployed there, callbacks get a 404: the reconciler finds each result by asking pawaPay.
 - Turn on signed callbacks. With them off, set `PAWAPAY_SIGNED_CALLBACKS=off`: each callback is then checked with
   pawaPay instead of trusted.
 

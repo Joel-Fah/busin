@@ -25,7 +25,10 @@ export type Kind =
   | "bus_left_stop"
   | "bus_at_campus"
   | "trip_at_campus"
-  | "trip_auto_ended";
+  | "trip_auto_ended"
+  | "trip_home_started"
+  | "bus_left_campus"
+  | "bus_near_home";
 
 const KINDS: readonly Kind[] = [
   "subscription_approved",
@@ -50,6 +53,9 @@ const KINDS: readonly Kind[] = [
   "bus_at_campus",
   "trip_at_campus",
   "trip_auto_ended",
+  "trip_home_started",
+  "bus_left_campus",
+  "bus_near_home",
 ];
 
 /** One claimed notification, as claim_notifications returns it. */
@@ -157,6 +163,19 @@ const TEXT: Record<Kind, Record<Locale, { title: string; body: string }>> = {
     en: { title: "Welcome to campus", body: "Your bus has arrived on campus. Have a good day." },
     fr: { title: "Bienvenue sur le campus", body: "Votre bus est arrivé sur le campus. Bonne journée." },
   },
+  // The trip home (issue #578): to those not on a bus yet, then to those on board.
+  trip_home_started: {
+    en: { title: "A bus home is leaving soon", body: "A bus leaving school has started its trip. Head there now if you want to take it." },
+    fr: { title: "Un bus du retour va partir", body: "Un bus au départ de l'école a commencé son trajet. Allez-y maintenant si vous voulez le prendre." },
+  },
+  bus_left_campus: {
+    en: { title: "The bus has left school", body: "A bus home has just left the campus. Open BusIn to see where it is." },
+    fr: { title: "Le bus a quitté l'école", body: "Un bus du retour vient de quitter le campus. Ouvrez BusIn pour voir où il est." },
+  },
+  bus_near_home: {
+    en: { title: "Your stop is coming up", body: "Your bus is a few minutes from your stop. Get ready to get off." },
+    fr: { title: "Votre arrêt approche", body: "Votre bus est à quelques minutes de votre arrêt. Préparez-vous à descendre." },
+  },
   // To the crew, with an End trip button (see ACTIONS).
   trip_at_campus: {
     en: { title: "You are at the campus", body: "Your trip has reached the campus. If everyone is off, end the trip." },
@@ -183,9 +202,14 @@ export function asLocale(value: string): Locale {
   return value === "fr" ? "fr" : "en";
 }
 
+/** What students hear about a bus: a tap opens My bus. */
+const BUS_KINDS: readonly Kind[] = [
+  "bus_near_stop", "trip_started", "bus_at_stop", "bus_left_stop", "bus_at_campus", "trip_home_started", "bus_left_campus", "bus_near_home",
+];
+
 /** Where a tapped web notification opens the student web app (ADR 0021), as the app's push routes. */
 export function webRoute(kind: Kind): string {
-  if (kind === "bus_near_stop" || kind === "trip_started" || kind === "bus_at_stop" || kind === "bus_left_stop" || kind === "bus_at_campus") return "/app/bus";
+  if (BUS_KINDS.includes(kind)) return "/app/bus";
   if (kind === "crew_assigned") return "/app";
   return "/app/subscription";
 }

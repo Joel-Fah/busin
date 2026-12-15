@@ -689,6 +689,12 @@ class FakeLive implements LivePositionsRepository {
     trailAsked.add(tripId);
     return trails[tripId] ?? const [];
   }
+
+  /// What the server noticed on each trip.
+  final Map<String, List<TripEvent>> events = {};
+
+  @override
+  Future<List<TripEvent>> tripUpdates(String tripId) async => events[tripId] ?? const [];
 }
 
 /// Stands in for the native map: shows the scene as text and remembers every scene and recenter request.

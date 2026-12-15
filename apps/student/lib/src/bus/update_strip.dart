@@ -20,6 +20,9 @@ String busUpdateText(BusinL10n l10n, BusUpdate update, {required String busLabel
     BusUpdateKind.signalLost => l10n.busUpdateSignalLost(minutesSince(update.since)),
     BusUpdateKind.signalBack => l10n.busUpdateSignalBack,
     BusUpdateKind.tripEnded => l10n.busUpdateEnded(busLabel),
+    BusUpdateKind.tripStarted => l10n.busUpdateTripStarted(busLabel, direction),
+    BusUpdateKind.leftCampus => l10n.busUpdateLeftCampus,
+    BusUpdateKind.atCampus => l10n.busUpdateAtCampus,
   };
 }
 
@@ -35,6 +38,9 @@ String busUpdateText(BusinL10n l10n, BusUpdate update, {required String busLabel
       BusUpdateKind.signalLost => (StatusTone.warn, HugeIcons.strokeRoundedWifiDisconnected01),
       BusUpdateKind.signalBack => (StatusTone.ok, HugeIcons.strokeRoundedWifi01),
       BusUpdateKind.tripEnded => (StatusTone.neutral, HugeIcons.strokeRoundedCheckmarkCircle02),
+      BusUpdateKind.tripStarted => (StatusTone.info, HugeIcons.strokeRoundedBus01),
+      BusUpdateKind.leftCampus => (StatusTone.info, HugeIcons.strokeRoundedArrowRight02),
+      BusUpdateKind.atCampus => (StatusTone.ok, HugeIcons.strokeRoundedFlag02),
     };
 
 /// One short update over the map. A newer update slides in over the old one; the student can hide it until the next.
