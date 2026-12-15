@@ -1230,6 +1230,23 @@
   "preferenceSaved": "Saved as how you prefer to pay.",
   "profilePaymentTitle": "How you prefer to pay",
   "profilePaymentHint": "Filled in when you ask for a subscription.",
+  "profilePaymentFullHint": "Pay {amount} once, with your request. Nothing more to pay for the semester.",
+  "@profilePaymentFullHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePaymentPartsHint": "Pay {parts}. The first part with your request, the rest on later dates.",
+  "@profilePaymentPartsHint": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePaymentThen": ", then ",
   "partsTitle": "Installments",
   "partLabel": "Part {n}",
   "@partLabel": {

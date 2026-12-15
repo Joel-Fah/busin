@@ -300,7 +300,7 @@ export const COMPONENT_NOTES: { name: string; note: string }[] = [
   },
   {
     name: "Notices",
-    note: "A short message in a tone. Successes are announced politely (status), failures at once (alert). Say what happened, then what to do; the tone is never the only signal.",
+    note: "A short message in a tone. Successes are announced politely (status), failures at once (alert). Say what happened, then what to do; the tone is never the only signal. When there is something to do about it, NoticeBar puts the action at the far end on a soft fill of the message's own colour (under the words on a phone), never as a link inside the sentence.",
   },
   {
     name: "Rich text",

@@ -4,7 +4,8 @@ import { Suspense } from "react";
 
 import { PaymentPreference } from "@/components/student/PaymentPreference";
 import { StudentPage } from "@/components/student/StudentPage";
-import { schoolBilling } from "@/lib/billing";
+import { formatAmount, schoolBilling, splitAmount } from "@/lib/billing";
+import { format } from "@/lib/i18n/format";
 import { getStudentCopy } from "@/lib/i18n/server";
 import { requireStudent } from "@/lib/student/session";
 import { createClient } from "@/lib/supabase/server";
@@ -32,11 +33,17 @@ async function Payment() {
   const billing = schoolBilling(school.data);
   if (!billing || billing.period !== "semester" || !billing.plan) redirect("/app/profile");
   const current = me.data?.payment_preference === "full" || me.data?.payment_preference === "installments" ? me.data.payment_preference : null;
+  const money = (amount: number) => formatAmount(amount, locale, billing.currency);
+  const hints = {
+    full: format(s.me.payment.fullHint, { amount: money(billing.price) }),
+    installments: format(s.me.payment.partsHint, { parts: splitAmount(billing.price, billing.plan).map(money).join(s.me.payment.then) }),
+  };
   return (
     <StudentPage lang={locale} title={s.me.payment.title} subtitle={s.me.payment.intro}>
       <PaymentPreference
         copy={s.me.payment}
         labels={{ full: s.subscription.paymentFull, installments: s.subscription.paymentInstallments, failed: s.subscription.errors.failed }}
+        hints={hints}
         current={current}
       />
     </StudentPage>

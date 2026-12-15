@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(13);
 
 insert into public.schools (id, name) values ('10000000-0000-4000-8000-000000000001', 'School A');
 insert into public.school_domains (domain, school_id) values ('a.edu', '10000000-0000-4000-8000-000000000001');
@@ -25,7 +25,9 @@ select is((select row(riding_days, morning_on, morning_time, evening_on, bus_nea
 select lives_ok($$select public.set_notification_preferences(21::smallint, true, '06:45', true, '17:00', false, 10::smallint, true)$$, 'a student saves their preferences');
 select is((select row(riding_days, evening_on, evening_time, bus_near_on)::text from public.my_notification_preferences()), row(21::smallint, true, '17:00'::time, false)::text, 'and reads them back');
 select throws_ok($$select public.set_notification_preferences(200::smallint, true, '06:45', true, '17:00', false, 10::smallint, true)$$, '23514', null, 'days outside the week are refused');
-select throws_ok($$select public.set_notification_preferences(31::smallint, true, '06:45', true, '17:00', true, 60::smallint, true)$$, '23514', null, 'a "bus near" warning more than 30 minutes ahead is refused');
+select throws_ok($$select public.set_notification_preferences(31::smallint, true, '06:45', true, '17:00', true, 46::smallint, true)$$, '23514', null, 'a "bus near" warning more than 45 minutes ahead is refused');
+select lives_ok($$select public.set_notification_preferences(21::smallint, true, '06:45', true, '17:00', false, 3::smallint, true)$$, '3 minutes, from an older phone app, is taken');
+select is((select bus_near_minutes from public.my_notification_preferences()), 5::smallint, 'and kept as 5');
 select throws_ok($$insert into public.notification_preferences (user_id, school_id) values ('a1000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001')$$, '42501', null, 'nobody writes the table directly');
 reset role;
 

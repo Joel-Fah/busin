@@ -53,7 +53,7 @@ import { DomainsTagInput } from "@/components/ui/TagInput";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import { Select } from "@/components/ui/Select";
 import { ListSkeleton } from "@/components/ui/ListSkeleton";
-import { Notice } from "@/components/ui/Notice";
+import { Notice, NoticeBar } from "@/components/ui/Notice";
 import { Pager } from "@/components/ui/Pager";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DataTable, Head, TableCard, Td, Th, Tr } from "@/components/ui/Table";
@@ -571,7 +571,7 @@ async function Styleguide() {
           />
           <DatePicker id="sg-date" label="First day" defaultValue="2026-09-07" />
           <TimePicker id="sg-time" label="Departure" defaultValue="07:30" />
-          <DateTimePicker id="sg-dt" name="start" label="Start time" hint="Local time of the school." className="sm:col-span-2" />
+          <DateTimePicker id="sg-dt" name="start" label="Start time" hint="Local time of the school." />
         </div>
         <p className="mt-3 max-w-2xl text-sm text-muted">{note("Dropdown, date and time")}</p>
 
@@ -736,6 +736,9 @@ async function Styleguide() {
           <Notice tone="bad">The stop could not be saved. Try again.</Notice>
           <Notice tone="warn">This bus is out of service.</Notice>
           <Notice tone="info">Distances are approximate.</Notice>
+          <NoticeBar tone="warn" link={{ href: "#notices", label: "See your plan" }}>
+            Your free trial ends in 5 days.
+          </NoticeBar>
         </div>
         <p className="mt-3 max-w-2xl text-sm text-muted">{note("Notices")}</p>
 

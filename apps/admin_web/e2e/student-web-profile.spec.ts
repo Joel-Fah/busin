@@ -86,7 +86,10 @@ test("changes bus days, bus near my stop and the stop alerts", async ({ page, co
   await page.getByText("10 min", { exact: true }).click();
   // The trip start and the stop alerts, as in the app: on until turned off.
   await expect(page.getByRole("switch", { name: /When a bus starts its trip/ })).toBeChecked();
-  await page.getByRole("switch", { name: /At my stop and on campus/ }).click({ force: true });
+  const stopAlerts = page.getByRole("switch", { name: /At my stop and on campus/ });
+  // A forced click does not look at what is above: keep the switch clear of the floating tab bar.
+  await stopAlerts.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await stopAlerts.click({ force: true });
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
   const { data } = await serviceClient().from("notification_preferences").select("riding_days, bus_near_minutes, trip_started_on, stop_alerts_on").eq("user_id", student.id).single();

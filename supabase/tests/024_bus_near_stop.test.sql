@@ -56,7 +56,7 @@ create temp view near_sent as
 
 select is(private.bus_near_reach_m(null, 5), 1650::double precision, 'no speed: a town pace of 5.5 m/s');
 select is(private.bus_near_reach_m(0.1, 1), 300::double precision, 'never under 300 m');
-select is(private.bus_near_reach_m(30, 30), 15000::double precision, 'never over 15 km');
+select is(private.bus_near_reach_m(30, 45), 30000::double precision, 'never over 30 km');
 
 -- The inbound bus that is under way reports its position, without a speed.
 insert into public.live_positions (bus_id, school_id, trip_id, location)

@@ -12,10 +12,14 @@ let student: TestUser;
 let subscriptionId = "";
 
 const SEEDED = { billing_period: "semester", price_xaf: 30000, installment_plan: "40-30-30" };
+// What the local school had before, put back at the end: a developer may be using it.
+let before: { billing_period: string | null; price_xaf: number | null; installment_plan: string | null } | null = null;
 
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
+  before = (await serviceClient().from("schools").select("billing_period, price_xaf, installment_plan").eq("id", SEED.schoolId).single()).data;
+  await serviceClient().from("schools").update(SEEDED).eq("id", SEED.schoolId);
   admin = await createUser(`bill-admin-${tag}`, "admin");
   student = await createUser(`bill-student-${tag}`, "student");
   const { data, error } = await serviceClient()
@@ -39,6 +43,7 @@ test.afterEach(async () => {
 });
 
 test.afterAll(async () => {
+  await serviceClient().from("schools").update(before ?? SEEDED).eq("id", SEED.schoolId);
   if (subscriptionId) await serviceClient().from("subscriptions").delete().eq("id", subscriptionId);
   for (const user of [admin, student]) if (user) await deleteUser(user);
 });

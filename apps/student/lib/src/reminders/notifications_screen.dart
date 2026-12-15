@@ -16,7 +16,7 @@ import 'reminder_scheduler.dart';
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
-  static const busNearChoices = [3, 5, 10, 15];
+  static const busNearChoices = [5, 10, 15, 20, 30, 45];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -172,8 +172,10 @@ class NotificationsScreen extends ConsumerWidget {
                   below: current.busNearOn
                       ? Wrap(
                           spacing: BusinSpace.x2,
+                          runSpacing: BusinSpace.x2,
                           children: [
-                            for (final minutes in busNearChoices)
+                            // A value saved before the choices changed still shows as the one chosen.
+                            for (final minutes in {...busNearChoices, current.busNearMinutes}.toList()..sort())
                               ChoiceChip(
                                 label: Text(l10n.notificationsBusNearMinutes(minutes)),
                                 selected: current.busNearMinutes == minutes,

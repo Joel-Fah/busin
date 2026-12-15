@@ -31,7 +31,7 @@ export async function saveNotifications(_previous: SettingsState, formData: Form
     p_evening_on: now.evening_on,
     p_evening_time: now.evening_time.slice(0, 5),
     p_bus_near_on: formData.get("busNear") === "on",
-    p_bus_near_minutes: Number.isInteger(minutes) && minutes >= 1 && minutes <= 30 ? minutes : now.bus_near_minutes,
+    p_bus_near_minutes: Number.isInteger(minutes) && minutes >= 5 && minutes <= 45 ? minutes : now.bus_near_minutes,
     p_boarding_messages_on: formData.get("boarding") === "on",
     p_trip_started_on: formData.get("tripStarted") === "on",
     p_stop_alerts_on: formData.get("stopAlerts") === "on",

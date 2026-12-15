@@ -62,7 +62,7 @@ class NotificationPreferences extends ValueObject {
   final TimeOfDayValue eveningTime;
   final bool busNearOn;
 
-  /// How long before the bus reaches the stop the student is told, 1 to 30.
+  /// How long before the bus reaches the stop the student is told, 5 to 45.
   final int busNearMinutes;
   final bool boardingMessagesOn;
 

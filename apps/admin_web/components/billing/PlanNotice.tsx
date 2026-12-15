@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { Notice } from "@/components/ui/Notice";
+import { NoticeBar } from "@/components/ui/Notice";
 import { formatAmount } from "@/lib/billing";
 import { format } from "@/lib/i18n/format";
 import { planCatalogues } from "@/lib/i18n/plan";
@@ -29,12 +27,9 @@ export function PlanNotice({ plan, now, locale }: { plan: Plan | null; now: numb
   const invoice = kind !== "trial_over" && kind !== "trial_ending";
   return (
     <div data-testid="plan-notice" data-kind={kind} className="relative z-10">
-      <Notice tone={kind === "paused" || kind === "invoice_late" ? "bad" : "warn"}>
-        {text}{" "}
-        <Link href={invoice ? "/payments" : "/billing"} className="font-bold text-inherit no-underline">
-          {invoice ? c.pay : c.plan}
-        </Link>
-      </Notice>
+      <NoticeBar tone={kind === "paused" || kind === "invoice_late" ? "bad" : "warn"} link={{ href: invoice ? "/payments" : "/billing", label: invoice ? c.pay : c.plan }}>
+        {text}
+      </NoticeBar>
     </div>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Choice";
+import { Icon } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Notice";
 import { format } from "@/lib/i18n/format";
 import type { StudentCopy } from "@/lib/i18n/student";
@@ -12,7 +14,12 @@ import { Contour } from "@/components/ui/Contour";
 
 export type Preferences = { ridingDays: number; busNearOn: boolean; busNearMinutes: number; boardingOn: boolean; tripStartedOn: boolean; stopAlertsOn: boolean };
 
-const MINUTES = [2, 3, 5, 8, 10, 15];
+const MINUTES = [5, 10, 15, 20, 30, 45];
+
+/** A choice that is off is an empty outline; one that is on is filled and ticked, so the two never look alike. */
+const CHOICE =
+  "cursor-pointer rounded-sm border-2 border-line bg-transparent text-sm font-semibold text-muted transition-colors duration-(--dur-fast) hover:border-muted " +
+  "peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent [&>svg]:hidden peer-checked:[&>svg]:block peer-focus-visible:outline-3 peer-focus-visible:outline-focus";
 
 /**
  * Bus days, a bus leaving for school, bus near my stop, at my stop and on campus, the word when boarding; school notices
@@ -33,7 +40,8 @@ export function NotificationSettings({ copy, initial }: { copy: StudentCopy["not
           {copy.dayNames.map((name, day) => (
             <label key={name} className="relative">
               <input type="checkbox" name={`day${day}`} defaultChecked={(initial.ridingDays & (1 << day)) !== 0} className="peer sr-only" />
-              <span className="grid h-11 cursor-pointer place-items-center rounded-sm bg-surface-2 text-sm font-semibold text-muted peer-checked:bg-seed peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-focus">
+              <span className={`flex h-14 flex-col items-center justify-center gap-0.5 ${CHOICE}`}>
+                <Icon icon={Tick02Icon} size={14} />
                 {name}
               </span>
             </label>
@@ -50,7 +58,8 @@ export function NotificationSettings({ copy, initial }: { copy: StudentCopy["not
             {minutes.map((m) => (
               <label key={m} className="relative">
                 <input type="radio" name="busNearMinutes" value={m} defaultChecked={m === initial.busNearMinutes} className="peer sr-only" />
-                <span className="inline-flex h-10 cursor-pointer items-center rounded-sm bg-surface-2 px-4 text-sm font-semibold text-muted peer-checked:bg-seed peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-focus">
+                <span className={`inline-flex h-11 items-center gap-1.5 px-4 ${CHOICE}`}>
+                  <Icon icon={Tick02Icon} size={16} />
                   {format(copy.minutes, { minutes: m })}
                 </span>
               </label>

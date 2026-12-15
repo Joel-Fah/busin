@@ -11,11 +11,15 @@ let student: TestUser;
 let monthly: TestUser;
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const SEEDED = { billing_period: "semester", price_xaf: 30000, installment_plan: "40-30-30" };
+// What the local school had before, put back at the end: a developer may be using it.
+let before: { billing_period: string | null; price_xaf: number | null; installment_plan: string | null } | null = null;
 
 test.use({ viewport: { width: 390, height: 844 } });
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
+  before = (await serviceClient().from("schools").select("billing_period, price_xaf, installment_plan").eq("id", SEED.schoolId).single()).data;
+  await serviceClient().from("schools").update(SEEDED).eq("id", SEED.schoolId);
   student = await createUser(`web-bill-${tag}`, "student");
   monthly = await createUser(`web-month-${tag}`, "student");
   for (const [user, n] of [
@@ -28,7 +32,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   const db = serviceClient();
-  await db.from("schools").update(SEEDED).eq("id", SEED.schoolId);
+  await db.from("schools").update(before ?? SEEDED).eq("id", SEED.schoolId);
   for (const user of [student, monthly]) {
     if (!user) continue;
     const { data } = await db.storage.from("proofs").list(`${SEED.schoolId}/${user.id}`);
@@ -83,13 +87,38 @@ test("pays in installments without a preference, keeps it, and sends the proof o
   expect(count).toBe(1);
 });
 
+test("the Subscription tab is dotted when something changes while another tab is open, until it is opened", async ({ page, context }) => {
+  await signInBrowser(context, student);
+  await page.goto("/app/subscription");
+  await expect(page.getByTestId("status-card")).toBeVisible();
+  await page.getByRole("link", { name: /^My bus/ }).click();
+  await expect(page).toHaveURL(/\/app\/bus$/);
+  const dot = page.getByTestId("subscription-news");
+  // The live feed needs a moment to join.
+  await page.waitForTimeout(3000);
+  await expect(dot).toHaveCount(0);
+
+  const { error } = await serviceClient().from("subscriptions").update({ status: "revoked", review_note: "Test of the dot" }).eq("student_id", student.id);
+  expect(error).toBeNull();
+  await expect(dot).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("link", { name: "Subscription, Something changed" }).click();
+  await expect(page).toHaveURL(/\/app\/subscription$/);
+  await expect(dot).toHaveCount(0);
+  await page.getByRole("link", { name: /^My bus/ }).click();
+  await expect(page).toHaveURL(/\/app\/bus$/);
+  await page.waitForTimeout(1500);
+  await expect(dot).toHaveCount(0);
+});
+
 test("the profile keeps how the student prefers to pay", async ({ page, context }) => {
   await signInBrowser(context, student);
   await page.goto("/app/profile");
   await page.getByRole("link", { name: /How you prefer to pay/ }).click();
   await expect(page).toHaveURL(/\/app\/settings\/payment$/);
-  await expect(page.getByRole("radio", { name: "In installments" })).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("radio", { name: "In full" }).click();
+  // Radio buttons, each saying what it means for this school's price.
+  await expect(page.getByRole("radio", { name: /In installments/ })).toBeChecked();
+  await expect(page.getByText("Pay 12,000 XAF, then 9,000 XAF, then 9,000 XAF.", { exact: false })).toBeVisible();
+  await page.getByRole("radio", { name: /In full/ }).check();
   await expect(page.getByText("Saved as how you prefer to pay.")).toBeVisible();
   const { data } = await serviceClient().from("profiles").select("payment_preference").eq("id", student.id).single();
   expect(data?.payment_preference).toBe("full");

@@ -6,6 +6,7 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../auth/access.dart';
 import '../providers.dart';
+import '../subscription/money.dart';
 import '../subscription/subscription_providers.dart';
 
 /// How the student prefers to pay (ADR 0022), used to fill in the request form. Shown only where the school offers
@@ -40,10 +41,18 @@ class _PaymentPreferenceCardState extends ConsumerState<PaymentPreferenceCard> {
   Widget build(BuildContext context) {
     final school = ref.watch(schoolProvider).value;
     final access = ref.watch(accessProvider);
-    if (access is! Allowed || school?.billingPeriod != BillingPeriod.semester || school?.installmentPlan == null) return const SizedBox.shrink();
+    final plan = school?.installmentPlan;
+    if (access is! Allowed || school == null || school.billingPeriod != BillingPeriod.semester || plan == null) return const SizedBox.shrink();
     final l10n = BusinL10n.of(context);
     final p = BusinPalette.of(context);
     final text = Theme.of(context).textTheme;
+    final price = school.priceXaf;
+    final currency = school.currency;
+    // In full is the default while nothing is saved.
+    final selected = access.profile.paymentPreference ?? PaymentMode.full;
+    void choose(PaymentMode mode) {
+      if (!_busy && mode != selected) _set(mode);
+    }
 
     return Padding(
       padding: const EdgeInsets.only(top: BusinSpace.x4),
@@ -72,19 +81,87 @@ class _PaymentPreferenceCardState extends ConsumerState<PaymentPreferenceCard> {
                 ],
               ),
               const SizedBox(height: BusinSpace.x4),
-              BusinSegmented<PaymentMode?>(
-                groupLabel: l10n.profilePaymentTitle,
-                // In full is the default while nothing is saved.
-                selected: access.profile.paymentPreference ?? PaymentMode.full,
-                segments: [
-                  BusinSegment(value: PaymentMode.full, label: l10n.paymentFull),
-                  BusinSegment(value: PaymentMode.installments, label: l10n.paymentInstallments),
-                ],
+              RadioGroup<PaymentMode>(
+                groupValue: selected,
                 onChanged: (mode) {
-                  if (!_busy && mode != (access.profile.paymentPreference ?? PaymentMode.full)) _set(mode);
+                  if (mode != null) choose(mode);
                 },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PaymentChoice(
+                      value: PaymentMode.full,
+                      selected: selected == PaymentMode.full,
+                      title: l10n.paymentFull,
+                      hint: price == null ? null : l10n.profilePaymentFullHint(money(context, price, currency)),
+                      onTap: () => choose(PaymentMode.full),
+                    ),
+                    const SizedBox(height: BusinSpace.x2),
+                    _PaymentChoice(
+                      value: PaymentMode.installments,
+                      selected: selected == PaymentMode.installments,
+                      title: l10n.paymentInstallments,
+                      hint: price == null
+                          ? null
+                          : l10n.profilePaymentPartsHint(plan.split(price).map((part) => money(context, part, currency)).join(l10n.profilePaymentThen)),
+                      onTap: () => choose(PaymentMode.installments),
+                    ),
+                  ],
+                ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One way of paying: a radio button, its name and what it means for this school's price. The whole row answers a tap.
+class _PaymentChoice extends StatelessWidget {
+  const _PaymentChoice({required this.value, required this.selected, required this.title, required this.hint, required this.onTap});
+
+  final PaymentMode value;
+  final bool selected;
+  final String title;
+  final String? hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BusinPalette.of(context);
+    final text = Theme.of(context).textTheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(BusinRadius.sm),
+      side: BorderSide(color: selected ? p.accent : p.line, width: 1.5),
+    );
+    return MergeSemantics(
+      child: Material(
+        color: selected ? p.accent.withValues(alpha: 0.08) : Colors.transparent,
+        shape: shape,
+        child: InkWell(
+          customBorder: shape,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(BusinSpace.x1, BusinSpace.x2, BusinSpace.x3, BusinSpace.x3),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Radio<PaymentMode>(value: value),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: BusinSpace.x3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: text.titleMedium),
+                        if (hint != null) Text(hint!, style: text.bodySmall?.copyWith(color: p.muted)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

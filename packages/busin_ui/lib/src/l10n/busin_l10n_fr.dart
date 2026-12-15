@@ -2236,6 +2236,19 @@ class BusinL10nFr extends BusinL10n {
   String get profilePaymentHint => 'Rempli quand vous demandez un abonnement.';
 
   @override
+  String profilePaymentFullHint(String amount) {
+    return 'Payez $amount en une fois, avec votre demande. Plus rien à payer pour le semestre.';
+  }
+
+  @override
+  String profilePaymentPartsHint(String parts) {
+    return 'Payez $parts. La première partie avec votre demande, le reste à des dates ultérieures.';
+  }
+
+  @override
+  String get profilePaymentThen => ', puis ';
+
+  @override
   String get partsTitle => 'Tranches';
 
   @override

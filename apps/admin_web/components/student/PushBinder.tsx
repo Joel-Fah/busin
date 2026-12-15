@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useToast } from "@/components/ui/Toast";
 import type { StudentCopy } from "@/lib/i18n/student";
 import { TRIP_STARTED_EVENT } from "@/lib/student/bus-news";
+import { SUBSCRIPTION_NEWS_EVENT } from "@/lib/student/subscription-news";
 import { syncPush } from "@/lib/student/push";
 
 /** What the bus notifications say while a page is open, as the app's short messages. */
@@ -55,6 +56,8 @@ export function PushBinder({ locale, copy }: { locale: "en" | "fr"; copy: Studen
       const bus = busPushText(data.kind, copy);
       if (bus && !pathname.startsWith("/app/bus")) toast(bus, { tone: "info" });
       if (data.kind === "trip_started" || data.kind === "trip_home_started") window.dispatchEvent(new Event(TRIP_STARTED_EVENT));
+      // Anything else is about the subscription or a payment: the tab bar looks again.
+      if (!bus) window.dispatchEvent(new Event(SUBSCRIPTION_NEWS_EVENT));
       router.refresh();
     };
     navigator.serviceWorker.addEventListener("message", onMessage);

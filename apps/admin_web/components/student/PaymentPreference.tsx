@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { Radio } from "@/components/ui/Choice";
 import { Contour } from "@/components/ui/Contour";
 import { useToast } from "@/components/ui/Toast";
 import type { StudentCopy } from "@/lib/i18n/student";
@@ -9,8 +10,11 @@ import { setPaymentPreference } from "@/lib/student/settings";
 
 type Mode = "full" | "installments";
 
-/** How the student prefers to pay (ADR 0022), as the app's segmented choice. Saved at once. */
-export function PaymentPreference({ copy, labels, current }: { copy: StudentCopy["me"]["payment"]; labels: { full: string; installments: string; failed: string }; current: Mode | null }) {
+/**
+ * How the student prefers to pay (ADR 0022), as the app's two radio rows, each with what it means for
+ * this school's price. Saved at once.
+ */
+export function PaymentPreference({ copy, labels, hints, current }: { copy: StudentCopy["me"]["payment"]; labels: { full: string; installments: string; failed: string }; hints: Record<Mode, string>; current: Mode | null }) {
   const toast = useToast();
   // In full is the default while nothing is saved.
   const [value, setValue] = useState<Mode>(current ?? "full");
@@ -32,23 +36,21 @@ export function PaymentPreference({ copy, labels, current }: { copy: StudentCopy
   return (
     <section className="relative flex flex-col gap-3 rounded-lg bg-surface p-5 shadow-soft">
       <Contour radius={28} inset={10} />
-      <div role="radiogroup" aria-label={copy.title} className="grid grid-cols-2 gap-1 rounded-md bg-surface-2 p-1">
+      <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+        <legend className="sr-only">{copy.title}</legend>
         {(["full", "installments"] as const).map((mode) => (
-          <button
+          <Radio
             key={mode}
-            type="button"
-            role="radio"
-            aria-checked={value === mode}
-            onClick={() => choose(mode)}
-            className={
-              "min-h-11 cursor-pointer rounded-sm border-0 px-3 font-sans text-sm font-semibold text-fg transition-colors duration-(--dur-fast) focus-visible:outline-3 focus-visible:outline-focus " +
-              (value === mode ? "bg-surface shadow-soft" : "bg-transparent text-muted hover:text-fg")
-            }
-          >
-            {labels[mode]}
-          </button>
+            name="payment-preference"
+            value={mode}
+            label={labels[mode]}
+            hint={hints[mode]}
+            checked={value === mode}
+            onChange={() => choose(mode)}
+            className="rounded-md border-2 border-line p-4 transition-colors duration-(--dur-fast) has-[:checked]:border-accent has-[:checked]:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] [&>input]:top-4.5 [&>input]:left-4"
+          />
         ))}
-      </div>
+      </fieldset>
     </section>
   );
 }

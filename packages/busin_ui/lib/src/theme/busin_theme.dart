@@ -160,9 +160,15 @@ class BusinTheme {
         shape: shape(BusinRadius.sm),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: p.surface2,
-        labelStyle: TextStyle(color: p.fg, fontFamily: fontFamily, package: fontPackage),
-        side: BorderSide.none,
+        // Off is an empty outline, on is filled (with the chip's own tick): the two never look alike.
+        color: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? p.accent : Colors.transparent),
+        checkmarkColor: p.onAccent,
+        labelStyle: TextStyle(
+          color: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.selected) ? p.onAccent : p.fg),
+          fontFamily: fontFamily,
+          package: fontPackage,
+        ),
+        side: WidgetStateBorderSide.resolveWith((states) => BorderSide(color: states.contains(WidgetState.selected) ? p.accent : p.line, width: 1.5)),
         shape: shape(BusinRadius.xs),
       ),
       dividerTheme: DividerThemeData(color: p.line, space: 1, thickness: 1),

@@ -268,6 +268,12 @@ void main() {
     await tester.tap(find.text('Profile').first);
     await settle(tester);
     await tester.scrollUntilVisible(find.text('How you prefer to pay'), 300, scrollable: find.byType(Scrollable).first);
+    // Radio rows, each with what it means for this school's price; in full is chosen while nothing is saved.
+    expect(find.byType(Radio<PaymentMode>), findsNWidgets(2));
+    expect(find.textContaining('once, with your request'), findsOneWidget);
+    expect(find.textContaining(', then '), findsOneWidget);
+    await tester.ensureVisible(find.text('In installments'));
+    await settle(tester);
     await tester.tap(find.text('In installments'));
     await settle(tester);
     expect(profiles.savedPreferences, [PaymentMode.installments]);

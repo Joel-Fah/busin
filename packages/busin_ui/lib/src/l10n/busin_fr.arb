@@ -762,6 +762,9 @@
   "preferenceSaved": "Enregistré comme votre façon de payer.",
   "profilePaymentTitle": "Comment vous préférez payer",
   "profilePaymentHint": "Rempli quand vous demandez un abonnement.",
+  "profilePaymentFullHint": "Payez {amount} en une fois, avec votre demande. Plus rien à payer pour le semestre.",
+  "profilePaymentPartsHint": "Payez {parts}. La première partie avec votre demande, le reste à des dates ultérieures.",
+  "profilePaymentThen": ", puis ",
   "partsTitle": "Tranches",
   "partLabel": "Tranche {n}",
   "@partLabel": {

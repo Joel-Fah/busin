@@ -3841,6 +3841,24 @@ abstract class BusinL10n {
   /// **'Filled in when you ask for a subscription.'**
   String get profilePaymentHint;
 
+  /// No description provided for @profilePaymentFullHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} once, with your request. Nothing more to pay for the semester.'**
+  String profilePaymentFullHint(String amount);
+
+  /// No description provided for @profilePaymentPartsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {parts}. The first part with your request, the rest on later dates.'**
+  String profilePaymentPartsHint(String parts);
+
+  /// No description provided for @profilePaymentThen.
+  ///
+  /// In en, this message translates to:
+  /// **', then '**
+  String get profilePaymentThen;
+
   /// No description provided for @partsTitle.
   ///
   /// In en, this message translates to:

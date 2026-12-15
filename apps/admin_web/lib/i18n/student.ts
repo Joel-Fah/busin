@@ -17,6 +17,7 @@ const en = {
     bus: "My bus",
     profile: "Profile",
     busNews: "A bus is running",
+    subscriptionNews: "Something changed",
   },
   signIn: {
     title: "Hop on. BusIn handles the rest.",
@@ -447,6 +448,9 @@ const en = {
     payment: {
       title: "How you prefer to pay",
       intro: "Your school lets students pay a semester in installments. Choose what BusIn fills in when you ask for a subscription; you can still change it on each request.",
+      fullHint: "Pay {amount} once, with your request. Nothing more to pay for the semester.",
+      partsHint: "Pay {parts}. The first part with your request, the rest on later dates.",
+      then: ", then ",
       saved: "Saved as how you prefer to pay.",
       none: "Not chosen yet",
     },
@@ -612,6 +616,7 @@ const fr: StudentCopy = {
     bus: "Mon bus",
     profile: "Profil",
     busNews: "Un bus roule",
+    subscriptionNews: "Du nouveau",
   },
   signIn: {
     title: "Montez à bord. BusIn s’occupe du reste.",
@@ -1042,6 +1047,9 @@ const fr: StudentCopy = {
     payment: {
       title: "Comment vous préférez payer",
       intro: "Votre école permet de payer un semestre en plusieurs fois. Choisissez ce que BusIn remplit quand vous demandez un abonnement ; vous pouvez toujours le changer à chaque demande.",
+      fullHint: "Payez {amount} en une fois, avec votre demande. Plus rien à payer pour le semestre.",
+      partsHint: "Payez {parts}. La première partie avec votre demande, le reste à des dates ultérieures.",
+      then: ", puis ",
       saved: "Enregistré comme votre façon de payer.",
       none: "Pas encore choisi",
     },

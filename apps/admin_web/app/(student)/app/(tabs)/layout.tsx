@@ -27,8 +27,9 @@ async function Tabs({ children }: { children: React.ReactNode }) {
       <SessionOwner userId={student.userId} />
       <PushBinder locale={locale} copy={s.push} />
       <OfflineBanner text={s.offline.banner} />
-      {children}
-      <TabBar copy={s.nav} />
+      {/* Its own boundary: a tab tapped while the page is still loading must not hide the tab bar with it. */}
+      <Suspense fallback={<main className="min-h-dvh bg-bg" aria-busy="true" />}>{children}</Suspense>
+      <TabBar copy={s.nav} userId={student.userId} />
     </>
   );
 }
