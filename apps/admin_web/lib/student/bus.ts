@@ -36,7 +36,9 @@ export function walkToStop(me: LatLng, stop: LatLng): { metres: number; minutes:
 export type StopPoint = { id: string; name: string; position: LatLng };
 export type Position = { tripId: string | null; position: LatLng; speedMps: number | null; recordedAt: number };
 
-export type BusUpdateKind = "following" | "atStop" | "leftStop" | "stopped" | "moving" | "nearMyStop" | "passedMyStop" | "signalLost" | "signalBack" | "tripEnded";
+export type BusUpdateKind = "following" | "atStop" | "leftStop" | "stopped" | "moving" | "nearMyStop" | "passedMyStop" | "signalLost" | "signalBack" | "tripEnded"
+  // Only from the server (bus-history.ts).
+  | "tripStarted" | "leftCampus" | "atCampus";
 export type BusUpdate = { kind: BusUpdateKind; at: number; seq: number; stopName?: string; since?: number; minutes?: number };
 
 const LEFT_STOP_AFTER_M = 120;

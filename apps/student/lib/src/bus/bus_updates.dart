@@ -2,8 +2,12 @@ import 'package:busin_core/busin_core.dart';
 
 import 'eta.dart';
 
-/// What the followed bus just did, in short. Shown one at a time on My bus; a newer one replaces it. Never stored.
-enum BusUpdateKind { following, atStop, leftStop, stopped, moving, nearMyStop, passedMyStop, signalLost, signalBack, tripEnded }
+/// What the followed bus just did, in short. Shown one at a time on My bus; a newer one replaces it.
+enum BusUpdateKind {
+  following, atStop, leftStop, stopped, moving, nearMyStop, passedMyStop, signalLost, signalBack, tripEnded,
+  // Only from the server (bus_history.dart).
+  tripStarted, leftCampus, atCampus,
+}
 
 class BusUpdate {
   const BusUpdate(this.kind, {required this.at, required this.seq, this.stopName, this.since, this.minutes});
