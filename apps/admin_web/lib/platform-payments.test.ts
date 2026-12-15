@@ -50,12 +50,12 @@ const ratesOf = (mtn: { deposit: number | null; payout: number | null }, orange 
 ];
 
 describe("serviceFee, as private.service_fee", () => {
-  it("is 445 on 20,000 XAF with pawaPay 1%, operators at 0 and a 0.2% margin", () => {
-    expect(serviceFee(base, { deposit: zero, payout: zero }, 20000)).toBe(445);
+  it("is 450 on 20,000 XAF with pawaPay 1%, operators at 0 and a 0.2% margin", () => {
+    expect(serviceFee(base, { deposit: zero, payout: zero }, 20000)).toBe(450);
     const estimate = feeEstimate(base, ratesOf({ deposit: 0, payout: 0 }), 20000, 0);
     expect(estimate.operators).toEqual([
-      expect.objectContaining({ provider: "MTN_MOMO_CMR", fee: 445, studentPays: 20445 }),
-      expect.objectContaining({ provider: "ORANGE_CMR", fee: 445, studentPays: 20445 }),
+      expect.objectContaining({ provider: "MTN_MOMO_CMR", fee: 450, studentPays: 20450 }),
+      expect.objectContaining({ provider: "ORANGE_CMR", fee: 450, studentPays: 20450 }),
     ]);
   });
 
@@ -67,31 +67,33 @@ describe("serviceFee, as private.service_fee", () => {
       { provider: "ORANGE_CMR", operation: "payout", percent: 0, fixed: 0 },
     ] as const;
     expect(feeEstimate(base, rates, 20000, 0).operators).toEqual([
-      expect.objectContaining({ provider: "MTN_MOMO_CMR", fee: 662 }),
-      expect.objectContaining({ provider: "ORANGE_CMR", fee: 666 }),
+      expect.objectContaining({ provider: "MTN_MOMO_CMR", fee: 700 }),
+      expect.objectContaining({ provider: "ORANGE_CMR", fee: 700 }),
     ]);
   });
 
-  it("is 662 with MTN at 0.75% in and 0.30% out", () => {
-    expect(serviceFee(base, { deposit: { percent: 0.75, fixed: 0 }, payout: { percent: 0.3, fixed: 0 } }, 20000)).toBe(662);
+  it("is 700 with MTN at 0.75% in and 0.30% out", () => {
+    expect(serviceFee(base, { deposit: { percent: 0.75, fixed: 0 }, payout: { percent: 0.3, fixed: 0 } }, 20000)).toBe(700);
   });
 
-  it("does not round a franc up when the result is exact (ADR 0029: 20,700 gives 21,160)", () => {
-    expect(serviceFee(base, { deposit: zero, payout: zero }, 20700)).toBe(460);
+  it("does not round up when the result is exact, and rounds to 50 otherwise (20,700 gives 21,200)", () => {
+    // 20,250 x 1.012 / 0.99 is 20,700 exactly.
+    expect(serviceFee(base, { deposit: zero, payout: zero }, 20250)).toBe(450);
+    expect(serviceFee(base, { deposit: zero, payout: zero }, 20700)).toBe(500);
     const estimate = feeEstimate({ ...base, charge_semester_xaf: 700 }, ratesOf({ deposit: 0, payout: 0 }), 20000, 700);
     expect(estimate.receipt).toBe(20700);
-    expect(estimate.operators[0]).toMatchObject({ studentPays: 21160 });
+    expect(estimate.operators[0]).toMatchObject({ studentPays: 21200 });
   });
 
   it("counts VAT on pawaPay's share, the smallest fee and a fixed part", () => {
     // 1% with 19.25% VAT is 1.1925%.
-    expect(serviceFee({ ...base, pawapay_vat_percent: 19.25 }, { deposit: zero, payout: zero }, 20000)).toBe(524);
+    expect(serviceFee({ ...base, pawapay_vat_percent: 19.25 }, { deposit: zero, payout: zero }, 20000)).toBe(550);
     expect(serviceFee({ ...base, fee_min_xaf: 600 }, { deposit: zero, payout: zero }, 20000)).toBe(600);
-    expect(serviceFee(base, { deposit: { percent: 0, fixed: 99 }, payout: zero }, 20000)).toBe(545);
+    expect(serviceFee(base, { deposit: { percent: 0, fixed: 99 }, payout: zero }, 20000)).toBe(550);
   });
 
   it("is the payment's cost only without a payout, and null while a rate is not set", () => {
-    expect(serviceFee(base, { deposit: zero, payout: zero }, 20000, false)).toBe(203);
+    expect(serviceFee(base, { deposit: zero, payout: zero }, 20000, false)).toBe(250);
     expect(serviceFee(base, { deposit: { percent: null, fixed: 0 }, payout: zero }, 20000)).toBeNull();
     const estimate = feeEstimate(base, ratesOf({ deposit: 0.75, payout: null }), 20000, 0);
     expect(estimate.operators[0]).toEqual({ provider: "MTN_MOMO_CMR", stopped: true });

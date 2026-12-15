@@ -256,6 +256,9 @@ export const SETTING_RULES: Record<SettingKey, { kind: "percent" | "xaf" | "coun
   charge_month_xaf: { kind: "xaf", min: 0, max: MAX_AMOUNT },
   max_starts_per_hour: { kind: "count", min: 1, max: 60 },
 };
+/** What is paid by mobile money, BusIn's charges and the smallest fee are multiples of this (round amounts, ADR 0029). */
+export const ROUND_XAF = 50;
+const ROUND_SETTINGS: readonly SettingKey[] = ["fee_min_xaf", "charge_semester_xaf", "charge_month_xaf"];
 export const SETTING_KEYS = Object.keys(SETTING_RULES) as SettingKey[];
 
 /** An operator's percent: like pawaPay's, 0 to 20 (`private.provider_rates`). */
@@ -333,7 +336,7 @@ export function parseSettingsForm(formData: FormData): { ok: true; value: Settin
       continue;
     }
     const value = rule.kind === "percent" ? parseDecimal(formData.get(key)) : parseWhole(formData.get(key));
-    if (value === null || value < rule.min || value > rule.max) return { ok: false, field: key };
+    if (value === null || value < rule.min || value > rule.max || (ROUND_SETTINGS.includes(key) && value % ROUND_XAF !== 0)) return { ok: false, field: key };
     (settings[key] as number) = value;
   }
   const rates: ProviderRate[] = [];
@@ -395,7 +398,7 @@ export function transferCost(settings: Rates, rate: { percent: number | null; fi
 /**
  * The service fee the payer adds so that, once pawaPay and the operator have taken their share of the payment and of the
  * payout, the school receives the whole amount (plus the margin for rounding): `private.service_fee`. Without a payout
- * (BusIn's invoice), the payment's cost only. Null while the operator's rates are not set.
+ * (BusIn's invoice), the payment's cost only. What is paid is rounded up to a multiple of 50 XAF. Null while the operator's rates are not set.
  */
 export function serviceFee(settings: Rates & Pick<PaymentSettings, "fee_buffer_percent" | "fee_min_xaf">, operator: OperatorRates, amount: number, withPayout = true): number | null {
   const { deposit, payout } = operator;
@@ -406,7 +409,8 @@ export function serviceFee(settings: Rates & Pick<PaymentSettings, "fee_buffer_p
   const numerator = whole * (SCALE + extra) + BigInt(Math.round(deposit.fixed)) * SCALE;
   const denominator = SCALE - pawa - share(deposit.percent);
   if (denominator <= BigInt(0)) return null;
-  return Math.max(settings.fee_min_xaf, Number(ceilDiv(numerator, denominator)) - amount);
+  const total = Math.max(amount + settings.fee_min_xaf, Number(ceilDiv(numerator, denominator)));
+  return Math.ceil(total / ROUND_XAF) * ROUND_XAF - amount;
 }
 
 export type FeeEstimate = { provider: Provider; studentPays: number; fee: number; transferCost: number; schoolBears: number } | { provider: Provider; stopped: true };
@@ -502,7 +506,7 @@ export function parseSchoolTerms(formData: FormData): { ok: true; value: SchoolT
     const raw = formData.get(name);
     if (typeof raw !== "string" || raw.trim() === "") return null;
     const value = parseWhole(raw);
-    return value === null || value > MAX_AMOUNT ? false : value;
+    return value === null || value > MAX_AMOUNT || value % ROUND_XAF !== 0 ? false : value;
   };
   const semester = charge("charge_semester_xaf");
   const month = charge("charge_month_xaf");

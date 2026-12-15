@@ -194,7 +194,7 @@ export function PaymentSettingsForm({ current, locale, copy, operators, errors, 
             <h2 className="m-0 text-xl font-bold">{copy.groups.student}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {field("fee_buffer_percent", copy.hints.fee_buffer_percent)}
-              {field("fee_min_xaf")}
+              {field("fee_min_xaf", copy.hints.fee_min_xaf)}
             </div>
             <Switch id="student_fee_allowed" name="student_fee_allowed" label={copy.fields.student_fee_allowed} hint={copy.hints.student_fee_allowed} defaultChecked={current.settings.student_fee_allowed} />
             {field("max_starts_per_hour")}

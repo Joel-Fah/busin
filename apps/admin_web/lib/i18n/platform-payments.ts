@@ -173,7 +173,8 @@ const en = {
       fee_buffer_percent: "Of the price, on top of the transfer costs.",
       student_fee_allowed:
         "pawaPay's sub-merchant terms forbid surcharges (Appendix 1, 3.5.1) until it confirms in writing. Off: schools whose students pay the fees bear the transfer costs instead.",
-      charge: "A school may have its own, set on its page.",
+      charge: "A school may have its own, set on its page. A multiple of 50.",
+      fee_min_xaf: "A multiple of 50. What students pay by mobile money is rounded up to 50.",
       payout_days: "For new requests. A date already given to a school does not move.",
     },
     rates: {
@@ -253,7 +254,7 @@ const en = {
     bad_note: "Keep the note under 300 characters.",
     bad_kind: "Choose a movement.",
     bad_date: "Choose a valid date.",
-    bad_charge: "Enter a whole amount, or leave it empty.",
+    bad_charge: "Enter a multiple of 50, or leave it empty.",
     not_requested: "This withdrawal was already decided or cancelled. Reload the page.",
     not_failed: "This payout was already sent again. Reload the page.",
     already_open: "This school has another withdrawal under way.",
@@ -441,7 +442,8 @@ const fr: PlatformPaymentsCopy = {
       fee_buffer_percent: "Du prix, en plus des coûts de transfert.",
       student_fee_allowed:
         "Les conditions de sous-marchand de pawaPay interdisent les surcoûts (annexe 1, 3.5.1) tant qu'il ne l'a pas confirmé par écrit. Désactivé : les écoles dont les étudiants paient les frais supportent les coûts de transfert.",
-      charge: "Une école peut avoir la sienne, réglée sur sa page.",
+      charge: "Une école peut avoir la sienne, réglée sur sa page. Un multiple de 50.",
+      fee_min_xaf: "Un multiple de 50. Ce que paient les étudiants par mobile money est arrondi aux 50 supérieurs.",
       payout_days: "Pour les nouvelles demandes. Une date déjà donnée à une école ne bouge pas.",
     },
     rates: {
@@ -521,7 +523,7 @@ const fr: PlatformPaymentsCopy = {
     bad_note: "Gardez la note sous 300 caractères.",
     bad_kind: "Choisissez un mouvement.",
     bad_date: "Choisissez une date valide.",
-    bad_charge: "Saisissez un montant entier, ou laissez vide.",
+    bad_charge: "Saisissez un multiple de 50, ou laissez vide.",
     not_requested: "Ce retrait a déjà été décidé ou annulé. Rechargez la page.",
     not_failed: "Ce versement a déjà été renvoyé. Rechargez la page.",
     already_open: "Cette école a un autre retrait en cours.",

@@ -60,7 +60,7 @@ set local role authenticated;
 -- ---------------------------------------------------------------- the quote and opening a payment
 set local "request.jwt.claims" = '{"sub":"e1000000-0000-4000-8000-0000000000a2","role":"authenticated"}';
 select results_eq($$select provider, amount_xaf, fee_xaf, total_xaf from public.payment_quote('subscription', current_setting('test.subA')::uuid)$$,
-  $$values ('MTN_MOMO_CMR'::text, 20000, 817, 20817), ('ORANGE_CMR'::text, 20000, null::integer, null::integer)$$,
+  $$values ('MTN_MOMO_CMR'::text, 20000, 850, 20850), ('ORANGE_CMR'::text, 20000, null::integer, null::integer)$$,
   'the quote per operator: the fee covers collecting (2 percent) and paying the school (2 percent); unknown rates give no fee');
 select throws_ok($$select * from public.start_payment('subscription', current_setting('test.subA')::uuid, 'ORANGE_CMR', '237693456789')$$,
   '55000', 'fees_not_set', 'no payment starts with an operator whose rates are not set');
@@ -68,7 +68,7 @@ reset role;
 update private.provider_rates set mmo_percent = 1.50 where provider = 'ORANGE_CMR' and operation in ('deposit', 'payout');
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"e1000000-0000-4000-8000-0000000000a2","role":"authenticated"}';
-select is((select fee_xaf from public.payment_quote('subscription', current_setting('test.subA')::uuid, 'ORANGE_CMR')), 924, 'Orange costs more to collect, so its fee is higher (the payout is MTN''s)');
+select is((select fee_xaf from public.payment_quote('subscription', current_setting('test.subA')::uuid, 'ORANGE_CMR')), 950, 'Orange costs more to collect, so its fee is higher (the payout is MTN''s)');
 select throws_ok($$select * from public.payment_quote('subscription', 'e4000000-0000-4000-8000-0000000000a3')$$, 'P0002', 'not_found', 'another student''s request is not found');
 select throws_ok($$select * from public.start_payment('subscription', current_setting('test.subA')::uuid, 'WAVE_CMR', '237653456789')$$, '22023', 'bad_provider', 'an unknown operator is refused');
 select throws_ok($$select * from public.start_payment('subscription', current_setting('test.subA')::uuid, 'MTN_MOMO_CMR', '+237 653456789')$$, '22023', 'bad_phone', 'the number is checked');
@@ -79,7 +79,7 @@ select throws_ok($$insert into public.payments (school_id, paid_by, purpose, sub
 select lives_ok($$select set_config('test.pay1', (select id::text from public.start_payment('subscription', current_setting('test.subA')::uuid, 'MTN_MOMO_CMR', '237653456789')), true)$$,
   'the student opens a payment');
 select is((select payer_masked from public.payments where id = current_setting('test.pay1')::uuid), '2376*****789', 'the number is kept partly hidden');
-select is((select total_xaf from public.payments where id = current_setting('test.pay1')::uuid), 20817, 'with the total fixed when it starts');
+select is((select total_xaf from public.payments where id = current_setting('test.pay1')::uuid), 20850, 'with the total fixed when it starts');
 select throws_ok($$select * from public.start_payment('subscription', current_setting('test.subA')::uuid, 'ORANGE_CMR', '237693456789')$$,
   '55000', 'payment_in_progress', 'only one payment at a time for the same request');
 
@@ -103,13 +103,13 @@ reset role;
 set local "request.jwt.claims" = '{}';
 select is(public.settle_payment(current_setting('test.pay1')::uuid, 'ACCEPTED')->>'status', 'accepted', 'pawaPay accepted it');
 select is(public.settle_payment('e9000000-0000-4000-8000-000000000999', 'COMPLETED'), null, 'an unknown payment is ignored');
-select is(public.settle_payment(current_setting('test.pay1')::uuid, 'COMPLETED', '20817', 'XAF', 'MP123')->>'status', 'completed', 'then completed it');
+select is(public.settle_payment(current_setting('test.pay1')::uuid, 'COMPLETED', '20850', 'XAF', 'MP123')->>'status', 'completed', 'then completed it');
 select is((select status::text from public.subscriptions where id = current_setting('test.subA')::uuid), 'approved', 'the request is approved by its payment');
 select matches((select receipt_no from public.payments where id = current_setting('test.pay1')::uuid), '^BI-[0-9]{4}-[0-9]{6}$', 'with a numbered receipt');
 select is((select outcome from public.payments where id = current_setting('test.pay1')::uuid), 'applied', 'the money was applied');
 select results_eq($$select kind from private.notification_outbox where user_id = 'e1000000-0000-4000-8000-0000000000a2' order by created_at$$,
   $$values ('payment_completed'::text)$$, 'the student is told once, as a payment');
-select is(public.settle_payment(current_setting('test.pay1')::uuid, 'COMPLETED', '20817', 'XAF')->>'changed', 'false', 'the same result twice changes nothing');
+select is(public.settle_payment(current_setting('test.pay1')::uuid, 'COMPLETED', '20850', 'XAF')->>'changed', 'false', 'the same result twice changes nothing');
 select is((select count(*)::int from public.school_ledger where payment_id = current_setting('test.pay1')::uuid), 1, 'and credits the school once');
 select results_eq($$select * from private.school_balance('e0000000-0000-4000-8000-0000000000a1')$$, $$values (0, 20000, 0)$$,
   'the school''s share is on hold, not available yet');
@@ -151,10 +151,10 @@ select is(public.settle_payment(current_setting('test.pay4')::uuid, 'NOT_FOUND')
 
 -- It turns out pawaPay did take the money after all, but meanwhile the request was paid another way: refunded in full.
 update public.subscriptions set status = 'approved', proof_path = 'x/y.jpg' where id = 'e4000000-0000-4000-8000-0000000000a4';
-select is(public.settle_payment(current_setting('test.pay4')::uuid, 'COMPLETED', '20817', 'XAF')->>'status', 'completed', 'a late success is honoured');
+select is(public.settle_payment(current_setting('test.pay4')::uuid, 'COMPLETED', '20850', 'XAF')->>'status', 'completed', 'a late success is honoured');
 select is((select outcome from public.payments where id = current_setting('test.pay4')::uuid), 'refunded', 'but the request no longer takes it');
 select results_eq($$select kind, amount_xaf, fee_xaf, status from public.refunds where payment_id = current_setting('test.pay4')::uuid$$,
-  $$values ('system'::text, 20000, 817, 'queued'::text)$$, 'so it is refunded in full, fee included');
+  $$values ('system'::text, 20000, 850, 'queued'::text)$$, 'so it is refunded in full, fee included');
 select is((select sum(amount_xaf)::int from public.school_ledger where payment_id = current_setting('test.pay4')::uuid), 0, 'and the school''s ledger nets to nothing');
 
 -- ---------------------------------------------------------------- installments, and BusIn's charge
@@ -163,11 +163,11 @@ update private.payment_settings set charge_semester_xaf = 700;
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"e1000000-0000-4000-8000-0000000000a3","role":"authenticated"}';
 select results_eq($$select amount_xaf, fee_xaf from public.payment_quote('subscription', 'e4000000-0000-4000-8000-0000000000a3', 'MTN_MOMO_CMR')$$,
-  $$values (10000, 409)$$, 'paying in installments, the first payment is part 1 with its own fee');
+  $$values (10000, 450)$$, 'paying in installments, the first payment is part 1 with its own fee');
 select ok(set_config('test.pay5', (select id::text from public.start_payment('subscription', 'e4000000-0000-4000-8000-0000000000a3', 'MTN_MOMO_CMR', '237653456789')), true) is not null, 'the student pays part 1');
 reset role;
 set local "request.jwt.claims" = '{}';
-select is(public.settle_payment(current_setting('test.pay5')::uuid, 'COMPLETED', '10409', 'XAF')->>'status', 'completed', 'part 1 is paid');
+select is(public.settle_payment(current_setting('test.pay5')::uuid, 'COMPLETED', '10450', 'XAF')->>'status', 'completed', 'part 1 is paid');
 select is((select status from public.subscription_installments where subscription_id = 'e4000000-0000-4000-8000-0000000000a3' and seq = 1), 'paid', 'part 1 is paid with the request');
 select is((select count(*)::int from public.busin_charges where subscription_id = 'e4000000-0000-4000-8000-0000000000a3'), 0,
   'a request made before the school''s charges started is not charged');
@@ -180,7 +180,7 @@ select ok(set_config('test.part2', (select id::text from public.subscription_ins
   'part 2 is paid in the app once the request is approved');
 reset role;
 set local "request.jwt.claims" = '{}';
-select is(public.settle_payment(current_setting('test.pay6')::uuid, 'COMPLETED', '10462', 'XAF')->>'status', 'completed', 'and completes');
+select is(public.settle_payment(current_setting('test.pay6')::uuid, 'COMPLETED', '10500', 'XAF')->>'status', 'completed', 'and completes');
 select is((select status from public.subscription_installments where id = current_setting('test.part2')::uuid), 'paid', 'a later part is paid in the app');
 select is((select payment_id::text from public.installment_receipts where installment_id = current_setting('test.part2')::uuid), current_setting('test.pay6'),
   'and its receipt line points to the payment');
@@ -215,7 +215,7 @@ insert into public.busin_invoices (id, school_id, number, month, amount_xaf, due
   ('e5000000-0000-4000-8000-0000000000a1', 'e0000000-0000-4000-8000-0000000000a1', 'BF-2093-000001', date_trunc('month', now())::date, 5000, current_date + 14);
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"e1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
-select is((select fee_xaf from public.payment_quote('invoice', 'e5000000-0000-4000-8000-0000000000a1', 'MTN_MOMO_CMR')), 103,
+select is((select fee_xaf from public.payment_quote('invoice', 'e5000000-0000-4000-8000-0000000000a1', 'MTN_MOMO_CMR')), 150,
   'the school pays BusIn''s invoice with only the cost of collecting it on top');
 -- ---------------------------------------------------------------- the price, and who pays the fees
 -- pawaPay's 1 percent on everything and nothing more (what pawaPay told the owner), with the default margin; BusIn's
@@ -226,7 +226,7 @@ update private.payment_settings set fee_buffer_percent = 0.20;
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"e1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select results_eq($$select method, student_pays, busin_charge, transaction_cost, school_receives from public.price_breakdown()$$,
-  $$values ('receipt'::text, 20700, 700, 0, 20000), ('MTN_MOMO_CMR'::text, 21160, 700, 419, 20000), ('ORANGE_CMR'::text, 21160, 700, 419, 20000)$$,
+  $$values ('receipt'::text, 20700, 700, 0, 20000), ('MTN_MOMO_CMR'::text, 21200, 700, 419, 20000), ('ORANGE_CMR'::text, 21200, 700, 419, 20000)$$,
   'students paying the fees: BusIn''s charge is in the price and mobile money''s costs on top, so the school receives its whole price');
 select lives_ok($$select public.admin_set_fees_paid_by('school')$$, 'the school chooses to bear the fees');
 select results_eq($$select method, student_pays, busin_charge, transaction_cost, school_receives from public.price_breakdown()$$,

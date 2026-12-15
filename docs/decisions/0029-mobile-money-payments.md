@@ -39,7 +39,8 @@ payment.
    - Students (the default): BusIn's charge is in the price for every way of paying, and paying by mobile money adds a
      fee worked out per operator so that, once the payment and the payout are paid for, the school receives exactly its
      price (plus 0.2% for rounding). On a 20,000 XAF pass with a 700 XAF charge: 20,700 by receipt;
-     by mobile money 21,385 with MTN or 21,390 with Orange, for a school paid on an MTN number. The payout counted is that
+     by mobile money 21,400 with either operator, for a school paid on an MTN number. What is paid by mobile money is
+     rounded up to a multiple of 50 XAF, and BusIn's own charges are multiples of 50 (owner, 2026-12-15). The payout counted is that
      of the school's number, or of the dearest operator until it has one (`private.payout_provider`).
    - The school: students pay the price only; the charge and the transfer costs (a `transaction_fee` ledger row) come out
      of the school's share.
