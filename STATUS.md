@@ -31,6 +31,17 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: transactional emails, the layout and the first set (2026-12-17, #589)
+
+- Built, not sent: 23 emails in EN and FR in `supabase/functions/_shared/email/`, one shared layout (a journey with a
+  pattern per kind) and a widget that fits each email; the ticket only for passes. Nothing sends them yet: see "Before an
+  email can be sent" in [docs/guides/emails.md](docs/guides/emails.md) (a provider needs the owner's approval and an ADR,
+  each person's language, the triggers and jobs, the terms versions).
+- Owner: look through the preview (`npm run email:preview`), and confirm the wording of 36 (deleting the account if
+  they do not agree) and "You pay {school} directly" in the installment reminder (changes with mobile money).
+- The money emails wait for the payments branch; 6 to 11 and 41 are written on the local branch
+  `phase-6/emails-payments`.
+
 ## Handoff: who is on board, in the ops app (2026-12-15, #580, on #579)
 
 - Built: the list on the trip screen and from the scanner's count. No migration; rebuild the ops app.
