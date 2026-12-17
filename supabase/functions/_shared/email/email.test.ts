@@ -84,3 +84,10 @@ test("design B escapes too and keeps the same facts", () => {
   assert.ok(text.includes("Next stop: <b>X</b>"));
   assert.ok(renderInviteBold({ ...base, locale: "fr", role: "admin" }).html.includes("Prochain arrêt : ICT University"));
 });
+
+test("stays under Gmail's 102 KB limit, past which it cuts the email off", () => {
+  for (const render of [renderInvite, renderInviteBold]) {
+    const { html } = render({ ...base, locale: "fr", role: "admin" });
+    assert.ok(Buffer.byteLength(html) < 80_000, `${Buffer.byteLength(html)} bytes`);
+  }
+});

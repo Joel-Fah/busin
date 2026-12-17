@@ -7,7 +7,6 @@ import { action, chapter, layoutBold, pass, text, wayThere } from "./layout-bold
 
 const B = {
   en: {
-    stop: "STOP",
     headline: (s: string) => `Next stop: ${s}`,
     lead: { staff: "An invitation to join its staff on BusIn.", admin: "An invitation to run it on BusIn." },
     start: "Where it starts",
@@ -21,7 +20,6 @@ const B = {
     by: "Invited by",
   },
   fr: {
-    stop: "ARRÊT",
     headline: (s: string) => `Prochain arrêt : ${s}`,
     lead: { staff: "Une invitation à rejoindre son personnel sur BusIn.", admin: "Une invitation à l'administrer sur BusIn." },
     start: "Le départ",
@@ -59,7 +57,7 @@ export function renderInviteBold(input: InviteEmail): Rendered {
     title: subject,
     preheader,
     assetBase: input.assetBase,
-    hero: { tag: t.eyebrow, stop: b.stop, headline: b.headline(school), lead: b.lead[role] },
+    hero: { tag: t.eyebrow, headline: b.headline(school), lead: b.lead[role] },
     chapters: [
       chapter(b.start, text(intro) + text(t.what[role], { last: true })),
       chapter(b.ticket, pass({ title: b.pass, badge: t.roles[role], fromLabel: b.from, from: b.you, toLabel: b.to, to: school, fields })),
