@@ -72,3 +72,10 @@ export function formatDate(value: string | Date, locale: EmailLocale, timeZone: 
   if (Number.isNaN(date.getTime())) throw new Error("invalid date");
   return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone }).format(date);
 }
+
+/** A short date for tight places, for example 16 Dec (16 déc. in French). */
+export function formatShortDate(value: string | Date, locale: EmailLocale, timeZone: string): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) throw new Error("invalid date");
+  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", timeZone }).format(date);
+}

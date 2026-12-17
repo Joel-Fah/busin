@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { type AccountDeletedEmail, renderAccountDeleted } from "./account-deleted.ts";
 import { renderInvite, type InviteEmail } from "./invite.ts";
 import { pattern, PATTERN_KINDS } from "./patterns.ts";
 import { esc, safeUrl } from "./theme.ts";
@@ -18,10 +19,22 @@ const base: InviteEmail = {
   assetBase: "https://example.com/email",
 };
 
+const deleted: AccountDeletedEmail = {
+  locale: "en",
+  school: "ICT University",
+  role: "student",
+  askedBy: "self",
+  requestedAt: "2026-12-09T08:15:00Z",
+  erasedAt: "2026-12-16T23:40:00Z",
+  timeZone: "Africa/Douala",
+  assetBase: "https://example.com/email",
+};
+
 const all = () =>
-  (["en", "fr"] as const).flatMap((locale) =>
-    (["staff", "admin"] as const).map((role) => ({ locale, role, ...renderInvite({ ...base, locale, role, invitedBy: role === "admin" ? null : base.invitedBy }) })),
-  );
+  (["en", "fr"] as const).flatMap((locale) => [
+    ...(["staff", "admin"] as const).map((role) => ({ locale, role, ...renderInvite({ ...base, locale, role, invitedBy: role === "admin" ? null : base.invitedBy }) })),
+    ...(["student", "staff", "admin"] as const).map((role) => ({ locale, role: `deleted ${role}`, ...renderAccountDeleted({ ...deleted, locale, role }) })),
+  ]);
 
 test("escapes every value written into the email", () => {
   const { html, subject, text } = renderInvite({ ...base, school: `<script>alert("x")</script>`, invitedBy: "A & B" });
@@ -93,4 +106,28 @@ test("every pattern draws the same grid, each with its own orange marks", () => 
     assert.ok(!seen.has(html), `${kind} differs from the others`);
     seen.add(html);
   }
+});
+
+test("account deleted: the dates, what goes and what the school keeps, by role", () => {
+  const student = renderAccountDeleted(deleted);
+  assert.equal(student.subject, "Your BusIn account is deleted");
+  // 23:40 UTC on the 16th is the 17th in Douala.
+  assert.ok(student.text.includes("You asked to delete your BusIn account on 9 December 2026"));
+  assert.ok(student.text.includes("we erased it on 17 December 2026"));
+  assert.ok(student.text.includes("- The receipt photos you sent"));
+  assert.ok(student.text.includes("- Your subscriptions and payments: amounts, dates and statuses"));
+  assert.ok(student.text.includes("This is the last email BusIn sends to this address."));
+  assert.ok(student.html.includes("Deleted account") && student.html.includes(">Deleted<"));
+
+  const staff = renderAccountDeleted({ ...deleted, role: "staff", askedBy: "busin" });
+  assert.ok(staff.text.includes("you confirmed with BusIn, by email"));
+  assert.ok(staff.text.includes("- The trips you ran"));
+  assert.ok(!staff.text.includes("receipt photos"), "staff sent no receipts");
+
+  const fr = renderAccountDeleted({ ...deleted, locale: "fr", role: "admin" });
+  assert.equal(fr.subject, "Votre compte BusIn est supprimé");
+  assert.ok(fr.text.includes("17 décembre 2026"));
+  assert.ok(fr.html.includes("Compte supprimé"));
+  assert.ok(renderAccountDeleted({ ...deleted, school: "<i>S</i>" }).html.includes("&lt;i&gt;S&lt;/i&gt;"));
+  assert.throws(() => renderAccountDeleted({ ...deleted, erasedAt: "soon" }));
 });

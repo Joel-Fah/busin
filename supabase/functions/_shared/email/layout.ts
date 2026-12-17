@@ -49,10 +49,13 @@ function teeth(edge: "top" | "bottom"): string {
 const BARS = [2, 1, 1, 1, 3, 1, 1, 2, 2, 1, 1, 1, 3, 2, 1, 1, 2, 1, 1, 3, 1, 1, 2, 2, 3, 1, 1, 1, 2, 1, 3, 1, 1, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2, 1, 1, 2];
 
 /** A pretend barcode at the foot of the ticket, so it looks like one. It carries no data. */
-function barcode(): string {
+function barcode(voided = false): string {
+  // A voided ticket keeps its barcode, faded.
+  const ink = voided ? LIGHT.line : LIGHT.fg;
+  const inkClass = voided ? "b-line" : "b-ink";
   const tds = BARS.map((w, i) =>
     i % 2 === 0
-      ? `<td class="b-ink" width="${w}" height="40" bgcolor="${LIGHT.fg}" style="width:${w}px;height:40px;background-color:${LIGHT.fg};font-size:0;line-height:0;">&nbsp;</td>`
+      ? `<td class="${inkClass}" width="${w}" height="40" bgcolor="${ink}" style="width:${w}px;height:40px;background-color:${ink};font-size:0;line-height:0;">&nbsp;</td>`
       : `<td width="${w + 1}" height="40" style="width:${w + 1}px;height:40px;font-size:0;line-height:0;">&nbsp;</td>`,
   ).join("");
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;" aria-hidden="true"><tr>${tds}</tr></table>`;
@@ -90,6 +93,8 @@ export type Pass = {
   to: string;
   /** Shown two per row; a row with `wide` takes the full width. */
   fields: Array<{ label: string; value: string; wide?: boolean; nowrap?: boolean }>;
+  /** A ticket that no longer works: a grey outlined badge and a faded barcode. */
+  voided?: boolean;
 };
 
 export function pass(p: Pass): string {
@@ -121,7 +126,11 @@ export function pass(p: Pass): string {
 <tr><td colspan="3" ${bg}padding:14px 20px 0 20px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="vertical-align:middle;">${label(p.title)}</td>
-<td align="right" style="vertical-align:middle;"><span style="display:inline-block;padding:4px 9px;border-radius:6px;background-color:${LIGHT.accent};font-family:${FONT};font-size:11px;line-height:15px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:${LIGHT.onAccent};">${esc(p.badge)}</span></td>
+<td align="right" style="vertical-align:middle;">${
+      p.voided
+        ? `<span class="t-muted" style="display:inline-block;padding:3px 8px;border-radius:6px;border:1px solid ${LIGHT.muted};font-family:${FONT};font-size:11px;line-height:15px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:${LIGHT.muted};">${esc(p.badge)}</span>`
+        : `<span style="display:inline-block;padding:4px 9px;border-radius:6px;background-color:${LIGHT.accent};font-family:${FONT};font-size:11px;line-height:15px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:${LIGHT.onAccent};">${esc(p.badge)}</span>`
+    }</td>
 </tr></table>
 </td></tr>
 <tr><td colspan="3" ${bg}padding:16px 20px 18px 20px;">
@@ -144,9 +153,23 @@ export function pass(p: Pass): string {
 ${fieldRows.join("\n")}
 </table>
 </td></tr>
-<tr><td colspan="3" ${bg}padding:4px 20px 18px 20px;">${barcode()}</td></tr>
+<tr><td colspan="3" ${bg}padding:4px 20px 18px 20px;">${barcode(p.voided)}</td></tr>
 </table>
 ${teeth("bottom")}`;
+}
+
+/** A short list with small orange squares (cells, so Outlook shows them too). */
+export function bullets(items: Array<readonly Part[] | string>): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items
+    .map((item, i) => {
+      const parts = typeof item === "string" ? [item] : item;
+      const pad = i === items.length - 1 ? 0 : 8;
+      return `<tr>
+<td width="18" style="width:18px;padding:9px 0 ${pad}px 0;vertical-align:top;">${tbl(`<tr>${cell(6, 6, LIGHT.accent, "2px")}</tr>`)}</td>
+<td style="padding:0 0 ${pad}px 0;vertical-align:top;font-family:${FONT};font-size:16px;line-height:24px;color:${LIGHT.fg};" class="t-fg">${inline(parts)}</td>
+</tr>`;
+    })
+    .join("")}</table>`;
 }
 
 /** Numbered lines for the way there. */
@@ -232,6 +255,7 @@ u + #body a { color: inherit; text-decoration: none; }
   .t-link { color: ${DARK.link} !important; }
   .bd-line { border-color: ${DARK.line} !important; }
   .b-ink { background-color: ${DARK.fg} !important; }
+  .b-line { background-color: ${DARK.line} !important; }
 }
 [data-ogsc] .b-bg { background-color: ${DARK.bg} !important; }
 [data-ogsc] .b-surface { background-color: ${DARK.surface} !important; }
@@ -241,6 +265,7 @@ u + #body a { color: inherit; text-decoration: none; }
 [data-ogsc] .t-muted { color: ${DARK.muted} !important; }
 [data-ogsc] .t-link { color: ${DARK.link} !important; }
 [data-ogsc] .b-ink { background-color: ${DARK.fg} !important; }
+[data-ogsc] .b-line { background-color: ${DARK.line} !important; }
 </style>
 </head>
 <body id="body" class="b-bg" style="margin:0;padding:0;background-color:${LIGHT.bg};word-spacing:normal;">

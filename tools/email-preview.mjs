@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { renderAccountDeleted } from "../supabase/functions/_shared/email/account-deleted.ts";
 import { renderInvite } from "../supabase/functions/_shared/email/invite.ts";
 import { layout } from "../supabase/functions/_shared/email/layout.ts";
 import { PATTERN_KINDS } from "../supabase/functions/_shared/email/patterns.ts";
@@ -26,6 +27,9 @@ for (const locale of ["en", "fr"]) {
   const common = { locale, school: "ICT University", expiresAt: "2027-01-16T10:00:00Z", timeZone: "Africa/Douala", assetBase };
   emails.push({ name: `invite-staff-${locale}`, email: renderInvite({ ...common, role: "staff", email: "amina.ngono@gmail.com", invitedBy: "Paul Mbarga", actionUrl: "https://busin-navy.vercel.app/ops" }) });
   emails.push({ name: `invite-admin-${locale}`, email: renderInvite({ ...common, role: "admin", email: "registrar@ictuniversity.edu.cm", invitedBy: null, actionUrl: "https://busin-navy.vercel.app/login" }) });
+  const deleted = { locale, school: "ICT University", requestedAt: "2026-12-09T08:15:00Z", erasedAt: "2026-12-17T02:40:00Z", timeZone: "Africa/Douala", assetBase };
+  emails.push({ name: `account-deleted-student-${locale}`, email: renderAccountDeleted({ ...deleted, role: "student", askedBy: "self" }) });
+  emails.push({ name: `account-deleted-staff-${locale}`, email: renderAccountDeleted({ ...deleted, role: "staff", askedBy: "busin" }) });
 }
 for (const { name, email } of emails) {
   writeFileSync(join(out, `${name}.html`), email.html);

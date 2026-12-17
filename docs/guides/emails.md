@@ -11,9 +11,13 @@ and a decision record). The list of emails to build, numbered, is in `docs/email
 |---|---|
 | `theme.ts` | Colours (the portal's tokens), font, `esc`, `safeUrl`, dates, the `Rendered` type |
 | `patterns.ts` | The hero's abstract patterns |
-| `layout.ts` | The one layout and its blocks: chapter, text, ticket, numbered way, action |
+| `layout.ts` | The one layout and its blocks: chapter, text, bullets, ticket (normal or voided), numbered way, action |
 | `invite.ts` | The invitation to join a school as staff or administrator (emails 1 and 31) |
+| `account-deleted.ts` | Your account was deleted (email 34): what happened, the ticket closed, what is gone, what the school keeps |
 | `email.test.ts` | Escaping, links, dates, both languages, size, and a check that only safe HTML is used |
+
+The account deleted email goes to an address that the erasure removes: the deletion job reads the address first and
+sends the email right after the erasure, and keeps it nowhere.
 
 An email is a function that takes its data and the person's language and returns the subject, the preview line, the
 HTML and the plain text. Every value goes through `esc`; links must be https.
