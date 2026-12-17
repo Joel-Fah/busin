@@ -11,9 +11,15 @@ and a decision record). The list of emails to build, numbered, is in `docs/email
 |---|---|
 | `theme.ts` | Colours (the portal's tokens), font, `esc`, `safeUrl`, dates, the `Rendered` type |
 | `patterns.ts` | The hero's abstract patterns |
-| `layout.ts` | The one layout and its blocks: chapter, text, bullets, ticket (normal or voided), numbered way, action |
+| `layout.ts` | The one layout and its blocks: chapter, text, bullets, quote, ticket (normal or voided), numbered way, action |
 | `invite.ts` | The invitation to join a school as staff or administrator (emails 1 and 31) |
 | `account.ts` | Your account will be deleted (33) and Your account was deleted (34) |
+| `subscription.ts` | Student welcome (21), subscription approved (23), rejected (24), stopped or restored (25), ends soon (28) |
+| `installments.ts` | Installment due (26), installment accepted or refused (27) |
+| `access.ts` | Staff access accepted or declined (32), account suspended or restored (35) |
+| `admin.ts` | Administrator welcome (2), requests waiting (17), your month (18), administrator added or removed (20) |
+| `notices.ts` | School terms changed (19), terms or privacy policy changed (36) |
+| `leads.ts` | We received your request (37), a school is interested (38, to BusIn's team) |
 | `*.samples.ts` | Each group's sample data, read by the preview and the shared checks |
 | `*.test.ts` | Each group's tests; `email.test.ts` checks every sample against the email-client rules |
 
@@ -81,3 +87,24 @@ node tools/email-preview.mjs --out some/folder   # HTML and text only
 
 Open the HTML files in a browser. Before the first real send, also test in the real clients (for example by sending to
 test inboxes on Gmail, Outlook and an iPhone).
+
+## Not on this branch
+
+The money emails that depend on mobile money, refunds, withdrawals, the free trial or BusIn's invoices to schools
+(3, 4, 5, 6 to 16, 22, 29, 30, 39 to 43) belong to the payments branch, which never goes to `main`. The billing ones
+(6 to 11 and 41) are written and wait on the local branch `phase-6/emails-payments`.
+
+## Before an email can be sent
+
+Nothing sends email yet. Besides a provider, the sender needs:
+
+- **The person's language.** It is stored only with push devices (`device_tokens.locale`); profiles have none.
+- **Triggers that do not exist:** first sign-in (2, 21), subscription ends soon (28, a daily job), staff access decided
+  (32) and account status changed (35) (both only write the audit log today), administrator added or removed (20),
+  the daily and monthly summaries (17, 18), a new terms version and its date (19, 36: versions live only in code), the
+  website form (37 only when `submit_interest` stored the request, and 38).
+- **Triggers that exist** as push outbox kinds and can carry the email: subscription approved, rejected, revoked,
+  restored (23, 24, 25) and installments (26, 27; the sender finds the part from the subscription).
+- **Deletion (33, 34):** read the address before the erasure, send 34 right after it; skip 35 for accounts the deletion
+  job suspends while erasing.
+- **Summaries (17, 18)** can be turned off: the sender adds a List-Unsubscribe header.

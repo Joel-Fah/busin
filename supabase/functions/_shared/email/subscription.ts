@@ -7,7 +7,7 @@
 // The words follow the student app (apps/admin_web/lib/i18n/student.ts): Subscription, Request again, boarding code.
 // A ticket's badge is the status the student sees in the app (Approved, Rejected, Revoked), except "Ends soon".
 
-import { action, chapter, layout, pass, text, wayThere } from "./layout.ts";
+import { action, chapter, layout, pass, quote, text, wayThere } from "./layout.ts";
 import { esc, type EmailLocale, FONT, formatDate, formatShortDate, LIGHT, type Part, plain, type Rendered } from "./theme.ts";
 
 export type SemesterName = "fall" | "spring" | "summer";
@@ -454,19 +454,6 @@ function coveredFields(c: Covered, locale: EmailLocale) {
   ];
 }
 
-/**
- * The school's own words, quoted: an orange bar and the ticket's tint, with who wrote it and when under them. Written
- * here as the layout has no quote block; the same cells and classes, so it follows dark mode and Outlook alike.
- */
-function quote(words: string, by: string): string {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr>
-<td width="4" bgcolor="${LIGHT.accent}" style="width:4px;background-color:${LIGHT.accent};border-radius:10px 0 0 10px;font-size:0;line-height:0;">&nbsp;</td>
-<td class="b-surface2" bgcolor="${LIGHT.surface2}" style="background-color:${LIGHT.surface2};border-radius:0 10px 10px 0;padding:16px 20px 16px 18px;">
-<p class="t-fg" style="margin:0;font-family:${FONT};font-size:16px;line-height:25px;color:${LIGHT.fg};overflow-wrap:break-word;word-wrap:break-word;">${esc(words)}</p>
-<p class="t-muted" style="margin:8px 0 0 0;font-family:${FONT};font-size:13px;line-height:19px;font-weight:700;color:${LIGHT.muted};">${esc(by)}</p>
-</td></tr></table>`;
-}
-
 const fieldLines = (fields: Array<{ label: string; value: string }>) => fields.map((f) => `${f.label}: ${f.value}`);
 const steps = (items: readonly (readonly Part[])[]) => items.map((s, i) => `${i + 1}. ${plain(s)}`);
 
@@ -634,7 +621,7 @@ export function renderSubscriptionRejected(input: SubscriptionRejectedEmail): Re
     hero: { tag: t.tag, headline: r.headline, lead: r.lead(school), pattern: "break" },
     chapters: [
       chapter(t.happened, text(intro, { last: true })),
-      chapter(t.reasonLabel, quote(t.quote(reason), by)),
+      chapter(t.reasonLabel, quote(t.quote(reason), { by })),
       chapter(
         t.ticketClosed,
         pass({
@@ -715,7 +702,7 @@ function stopped(input: SubscriptionChangedEmail): Rendered {
     hero: { tag: t.tag, headline: s.headline, lead: s.lead, pattern: "break" },
     chapters: [
       chapter(t.happened, text(intro) + text(s.after, { last: true })),
-      chapter(t.reasonLabel, quote(t.quote(reason), by)),
+      chapter(t.reasonLabel, quote(t.quote(reason), { by })),
       chapter(
         t.ticketClosed,
         pass({
@@ -788,7 +775,7 @@ function restored(input: SubscriptionChangedEmail): Rendered {
     hero: { tag: t.tag, headline: r.headline, lead: r.lead(school), pattern: "arrival" },
     chapters: [
       chapter(t.happened, text(intro, { last: !before }) + (before ? text(before, { last: true }) : "")),
-      chapter(t.noteLabel, quote(t.quote(reason), by)),
+      chapter(t.noteLabel, quote(t.quote(reason), { by })),
       chapter(
         t.ticket,
         pass({

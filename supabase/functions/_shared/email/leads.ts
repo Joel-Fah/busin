@@ -6,7 +6,7 @@
 //   38 "A school is interested": to BusIn's team (platform admins, ADR 0027) for a 'school' request, with what the visitor
 //      typed (name, school, email, language, message), all escaped, and the link to Leads in the console. Rise pattern.
 
-import { action, chapter, layout, pass, text, wayThere } from "./layout.ts";
+import { action, chapter, layout, pass, quote, text, wayThere } from "./layout.ts";
 import { formatDateTime, portalLink } from "./admin.ts";
 import { esc, type EmailLocale, FONT, LIGHT, type Part, plain, type Rendered } from "./theme.ts";
 
@@ -298,19 +298,6 @@ const B = {
     footer: ["Vous recevez ce message en tant que membre de l'équipe BusIn, depuis le formulaire du site.", BRAND.fr],
   },
 } as const;
-
-/** The visitor's message, quoted as typed: escaped, line breaks kept, beside an orange rule. */
-function quote(message: string): string {
-  const body = message
-    .trim()
-    .split(/\r?\n/)
-    .map((line) => esc(line))
-    .join("<br>");
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td width="3" bgcolor="${LIGHT.accent}" style="width:3px;background-color:${LIGHT.accent};font-size:0;line-height:0;">&nbsp;</td>
-<td class="b-surface2 t-fg" bgcolor="${LIGHT.surface2}" style="background-color:${LIGHT.surface2};padding:14px 18px;font-family:${FONT};font-size:16px;line-height:25px;color:${LIGHT.fg};overflow-wrap:break-word;word-break:break-word;">${body}</td>
-</tr></table>`;
-}
 
 /** 38: a school asked for BusIn on the website. */
 export function renderSchoolLead(input: SchoolLeadEmail): Rendered {

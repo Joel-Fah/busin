@@ -7,7 +7,7 @@
 //      installment_paid and installment_rejected). An administrator can also mark a part paid without a receipt.
 //      Accepted: arrival; refused: break.
 
-import { action, chapter, layout, pass, text, wayThere } from "./layout.ts";
+import { action, chapter, layout, pass, quote, text, wayThere } from "./layout.ts";
 import { esc, type EmailLocale, FONT, formatDate, formatShortDate, LIGHT, type Part, plain, type Rendered } from "./theme.ts";
 
 /** A part as subscription_installments has it. */
@@ -258,17 +258,6 @@ function day(value: string | Date, locale: EmailLocale, timeZone: string, short 
   return f(value, locale, timeZone);
 }
 
-/** A quoted note from the school, set apart with an orange rule. Shared with access.ts. */
-export function quote(note: string, lead?: string): string {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td class="b-surface2" bgcolor="${LIGHT.surface2}" style="background-color:${LIGHT.surface2};border-left:3px solid ${LIGHT.accent};border-radius:0 8px 8px 0;padding:14px 18px;">${
-    lead
-      ? `<p style="margin:0 0 4px 0;font-family:${FONT};font-size:11px;line-height:15px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:${LIGHT.muted};" class="t-muted">${esc(lead)}</p>`
-      : ""
-  }<p style="margin:0;font-family:${FONT};font-size:16px;line-height:24px;color:${LIGHT.fg};white-space:pre-line;overflow-wrap:break-word;" class="t-fg">${esc(note)}</p></td>
-</tr></table>`;
-}
-
 /**
  * The plan as a short line of stops: a filled stop for a paid part, an orange ring for the part this email is about,
  * a grey ring for the others, each with its amount and where it stands.
@@ -425,7 +414,7 @@ function renderPaid(input: InstallmentReviewedEmail): Rendered {
     assetBase: input.assetBase,
     hero: { tag: t.tag, headline: r.headline(part), lead, pattern: "arrival" },
     chapters: [
-      chapter(r.happened, text(story, { last: !note }) + (note ? quote(note, r.noteLead) : "")),
+      chapter(r.happened, text(story, { last: !note }) + (note ? quote(note, { lead: r.noteLead }) : "")),
       chapter(
         t.ticket,
         pass({

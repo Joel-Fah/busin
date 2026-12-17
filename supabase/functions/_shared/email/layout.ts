@@ -159,7 +159,7 @@ ${teeth("bottom")}`;
 }
 
 /** A short list with small orange squares (cells, so Outlook shows them too). */
-export function bullets(items: Array<readonly Part[] | string>): string {
+export function bullets(items: ReadonlyArray<readonly Part[] | string>): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items
     .map((item, i) => {
       const parts = typeof item === "string" ? [item] : item;
@@ -172,8 +172,26 @@ export function bullets(items: Array<readonly Part[] | string>): string {
     .join("")}</table>`;
 }
 
+/**
+ * Someone's own words (a school's reason, a note, a visitor's message): an orange bar on the ticket's tint, escaped,
+ * with its line breaks kept. `lead` is a small label above, `by` a line under (for example "ICT University, 15 December").
+ */
+export function quote(words: string, opts: { lead?: string; by?: string } = {}): string {
+  const body = words.trim().split(/\r?\n/).map((line) => esc(line)).join("<br>");
+  const lead = opts.lead
+    ? `<p class="t-muted" style="margin:0 0 4px 0;font-family:${FONT};font-size:11px;line-height:15px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:${LIGHT.muted};">${esc(opts.lead)}</p>`
+    : "";
+  const by = opts.by
+    ? `<p class="t-muted" style="margin:8px 0 0 0;font-family:${FONT};font-size:13px;line-height:19px;font-weight:700;color:${LIGHT.muted};">${esc(opts.by)}</p>`
+    : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr>
+<td width="4" bgcolor="${LIGHT.accent}" style="width:4px;background-color:${LIGHT.accent};border-radius:10px 0 0 10px;font-size:0;line-height:0;">&nbsp;</td>
+<td class="b-surface2" bgcolor="${LIGHT.surface2}" style="background-color:${LIGHT.surface2};border-radius:0 10px 10px 0;padding:16px 20px 16px 18px;">${lead}<p class="t-fg" style="margin:0;font-family:${FONT};font-size:16px;line-height:25px;color:${LIGHT.fg};overflow-wrap:break-word;word-wrap:break-word;">${body}</p>${by}</td>
+</tr></table>`;
+}
+
 /** Numbered lines for the way there. */
-export function wayThere(items: Array<readonly Part[]>): string {
+export function wayThere(items: ReadonlyArray<readonly Part[]>): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items
     .map(
       (parts, i) => `<tr>

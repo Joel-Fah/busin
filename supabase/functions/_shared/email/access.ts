@@ -8,8 +8,7 @@
 //      suspended the account (admin_set_user_status) or restored it. A suspended account can do nothing and nothing is
 //      done to it until it is restored. No reason is recorded, so the email sends the person to the school. Pattern frame.
 
-import { action, bullets, chapter, layout, pass, text } from "./layout.ts";
-import { quote } from "./installments.ts";
+import { action, bullets, chapter, layout, pass, quote, text } from "./layout.ts";
 import { type EmailLocale, formatDate, formatShortDate, type Part, plain, type Rendered } from "./theme.ts";
 
 type Role = "student" | "staff" | "admin";
