@@ -1,203 +1,198 @@
-// The one layout every BusIn email uses, kept free of Deno and network calls so Node can test it.
-// Design: docs/guides/emails.md. Built for the clients people actually use (Gmail on the web and on phones, Apple Mail,
-// Outlook on Windows, the web and phones, Yahoo), so it sticks to what all of them render:
-//   - tables for layout, a single column at most 600 px wide that shrinks on a phone;
-//   - every style inline (some clients drop <style>); <style> only adds dark mode and phone padding where supported;
-//   - no SVG, no WebP, no flex or grid, no CSS variables, no background images, no web font to download;
-//   - images are PNG with width, height and alt, served from a public address (assetBase).
+// The one layout every BusIn email uses, told as a journey: an abstract pattern in the hero (patterns.ts), then one
+// dotted route down the page, a stop for each part of the email, arriving at the button. Nothing is a picture but the
+// logo; the shapes are table cells. Rules for email clients: docs/guides/emails.md. Outlook on Windows draws the shapes
+// with square corners and leaves out the hero's dots.
 
-export type EmailLocale = "en" | "fr";
+import { assetUrl, DARK, esc, FONT, LIGHT, type EmailLocale, type Part, safeUrl } from "./theme.ts";
+import { HERO, pattern, type PatternKind } from "./patterns.ts";
 
-export type Rendered = {
-  subject: string;
-  /** The line most inboxes show after the subject. */
-  preheader: string;
-  html: string;
-  /** The plain text part, for clients and people that read text only. */
-  text: string;
+export type { Part };
+
+const inline = (parts: readonly Part[], strongColor: string = LIGHT.fg, strongClass = "t-fg") =>
+  parts
+    .map((p) => (typeof p === "string" ? esc(p) : `<strong style="font-weight:800;color:${strongColor};" class="${strongClass}">${esc(p.strong)}</strong>`))
+    .join("");
+
+/** An empty cell of a given colour and size: the pixels of the drawings. */
+const cell = (w: number | null, h: number, color: string | null, radius = "0", extra = "") =>
+  `<td${w ? ` width="${w}"` : ""} height="${h}"${color ? ` bgcolor="${color}"` : ""} style="${w ? `width:${w}px;` : ""}height:${h}px;${color ? `background-color:${color};` : ""}${radius !== "0" ? `border-radius:${radius};` : ""}font-size:0;line-height:0;mso-line-height-rule:exactly;${extra}">&nbsp;</td>`;
+
+const tbl = (inner: string, attrs = "") =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"${attrs}>${inner}</table>`;
+
+// ---------- The ticket ----------
+
+/** The short route on the ticket, between From and To: a ring, a dotted line, a stop. */
+function miniRoute(): string {
+  return tbl(
+    `<tr><td width="6" height="6" style="width:6px;height:6px;border:2px solid ${LIGHT.accent};border-radius:6px;font-size:0;line-height:0;">&nbsp;</td><td width="24" style="width:24px;padding:0 4px;vertical-align:middle;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cell(null, 1, null, "0", `border-top:2px dotted ${LIGHT.accent};`)}</tr></table></td>${cell(10, 10, LIGHT.accent, "6px")}</tr>`,
+    ' align="center"',
+  );
+}
+
+/**
+ * A row of teeth for the ticket's top or bottom edge: small arches in the ticket's colour against the card. In Outlook
+ * on Windows they are square, which still reads as a torn edge.
+ */
+function teeth(edge: "top" | "bottom"): string {
+  const n = 37; // odd, so both corners end on a tooth
+  const radius = edge === "top" ? "5px 5px 0 0" : "0 0 5px 5px";
+  const tds = Array.from({ length: n }, (_, i) =>
+    i % 2 === 0
+      ? `<td class="b-surface2" bgcolor="${LIGHT.surface2}" height="6" style="height:6px;background-color:${LIGHT.surface2};border-radius:${radius};font-size:0;line-height:0;">&nbsp;</td>`
+      : `<td height="6" style="height:6px;font-size:0;line-height:0;">&nbsp;</td>`,
+  ).join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;table-layout:fixed;" aria-hidden="true"><tr>${tds}</tr></table>`;
+}
+
+// A fixed pattern of bar widths (1 to 3 px) and gaps: decoration only, it encodes nothing.
+const BARS = [2, 1, 1, 1, 3, 1, 1, 2, 2, 1, 1, 1, 3, 2, 1, 1, 2, 1, 1, 3, 1, 1, 2, 2, 3, 1, 1, 1, 2, 1, 3, 1, 1, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2, 1, 1, 2];
+
+/** A pretend barcode at the foot of the ticket, so it looks like one. It carries no data. */
+function barcode(): string {
+  const tds = BARS.map((w, i) =>
+    i % 2 === 0
+      ? `<td class="b-ink" width="${w}" height="40" bgcolor="${LIGHT.fg}" style="width:${w}px;height:40px;background-color:${LIGHT.fg};font-size:0;line-height:0;">&nbsp;</td>`
+      : `<td width="${w + 1}" height="40" style="width:${w + 1}px;height:40px;font-size:0;line-height:0;">&nbsp;</td>`,
+  ).join("");
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;" aria-hidden="true"><tr>${tds}</tr></table>`;
+}
+
+// ---------- The journey ----------
+
+/** One part of the story: a marker and its label, then the content beside the dotted route. */
+export function chapter(label: string, content: string, last = false): string {
+  const marker = last
+    ? cell(22, 22, LIGHT.accent, "11px")
+    : `<td width="14" height="14" class="b-surface" bgcolor="${LIGHT.surface}" style="width:14px;height:14px;background-color:${LIGHT.surface};border:4px solid ${LIGHT.accent};border-radius:11px;font-size:0;line-height:0;">&nbsp;</td>`;
+  return `<tr><td>
+${tbl(`<tr><td width="22" align="center" style="width:22px;vertical-align:middle;">${tbl(`<tr>${marker}</tr>`)}</td>
+<td style="padding:0 0 0 14px;vertical-align:middle;font-family:${FONT};font-size:12px;line-height:16px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${LIGHT.link};" class="t-link">${esc(label)}</td></tr>`, ' width="100%"')}
+${tbl(`<tr><td width="10" style="width:10px;font-size:0;line-height:0;">&nbsp;</td>
+<td style="padding:12px 0 ${last ? "0" : "30px"} 24px;${last ? "" : `border-left:2px dotted ${LIGHT.accent};`}">${content}</td></tr>`, ' width="100%"')}
+</td></tr>`;
+}
+
+export function text(parts: readonly Part[] | string, opts: { size?: number; muted?: boolean; last?: boolean } = {}): string {
+  const size = opts.size ?? 16;
+  const color = opts.muted ? LIGHT.muted : LIGHT.fg;
+  const list = typeof parts === "string" ? [parts] : parts;
+  return `<p style="margin:0 0 ${opts.last ? 0 : 12}px 0;font-family:${FONT};font-size:${size}px;line-height:${Math.round(size * 1.55)}px;color:${color};" class="${opts.muted ? "t-muted" : "t-fg"}">${inline(list)}</p>`;
+}
+
+/** The ticket: a header, a big From and To, a torn line with two notches, and the details under it. */
+export type Pass = {
+  title: string;
+  badge: string;
+  fromLabel: string;
+  from: string;
+  toLabel: string;
+  to: string;
+  /** Shown two per row; a row with `wide` takes the full width. */
+  fields: Array<{ label: string; value: string; wide?: boolean; nowrap?: boolean }>;
 };
 
-// The portal's tokens (apps/admin_web/app/globals.css), written out because email has no CSS variables.
-export const LIGHT = {
-  bg: "#f4f8f8",
-  surface: "#ffffff",
-  surface2: "#e8f1f2",
-  fg: "#002a33",
-  muted: "#4d6a70",
-  line: "#d2e1e3",
-  brand: "#002a33",
-  accent: "#f5951f",
-  onAccent: "#002a33",
-  link: "#087282",
-} as const;
+export function pass(p: Pass): string {
+  const label = (t: string) =>
+    `<p style="margin:0;font-family:${FONT};font-size:11px;line-height:15px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:${LIGHT.muted};" class="t-muted">${esc(t)}</p>`;
+  const value = (t: string, size = 16, nowrap = false) =>
+    `<p style="margin:3px 0 0 0;font-family:${FONT};font-size:${size}px;line-height:${size + 6}px;font-weight:800;color:${LIGHT.fg};${nowrap ? "white-space:nowrap;" : "overflow-wrap:break-word;"}" class="t-fg">${esc(t)}</p>`;
 
-export const DARK = {
-  bg: "#00181d",
-  surface: "#002a33",
-  surface2: "#06404b",
-  fg: "#e6f4f4",
-  muted: "#9dbdc1",
-  line: "#14505c",
-  /** The top band: a step lighter than the page, so the card keeps its shape. */
-  brand: "#06404b",
-  link: "#54d8e8",
-} as const;
+  const fieldRows: string[] = [];
+  const pending = [...p.fields];
+  while (pending.length) {
+    const first = pending.shift()!;
+    if (first.wide || !pending.length || pending[0].wide) {
+      fieldRows.push(`<tr><td colspan="2" style="padding:0 0 14px 0;">${label(first.label)}${value(first.value, 16, first.nowrap)}</td></tr>`);
+    } else {
+      const second = pending.shift()!;
+      fieldRows.push(
+        `<tr><td width="50%" style="width:50%;padding:0 10px 14px 0;vertical-align:top;">${label(first.label)}${value(first.value, 16, first.nowrap)}</td><td width="50%" style="width:50%;padding:0 0 14px 10px;vertical-align:top;">${label(second.label)}${value(second.value, 16, second.nowrap)}</td></tr>`,
+      );
+    }
+  }
+  // Half circles in the card's colour, cut into the ticket's sides at the tear line.
+  const notch = (side: "left" | "right") =>
+    `<td width="12" height="24" class="b-surface" bgcolor="${LIGHT.surface}" style="width:12px;height:24px;background-color:${LIGHT.surface};border-radius:${side === "left" ? "0 12px 12px 0" : "12px 0 0 12px"};font-size:0;line-height:0;">&nbsp;</td>`;
+  const bg = `class="b-surface2" bgcolor="${LIGHT.surface2}" style="background-color:${LIGHT.surface2};`;
 
-// Plus Jakarta Sans is the portal's font. It is named first for the few who have it; nothing is downloaded, so
-// everyone else gets their system's sans serif, which keeps the email light and private.
-export const FONT = "'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
-
-const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
-/** Escapes text for HTML. Every value that is not written here goes through it. */
-export function esc(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ESCAPES[c]);
-}
-
-/** Only https links (and mailto) go into an email; anything else is refused before it is sent. */
-export function safeUrl(url: string): string {
-  if (!/^(https:\/\/|mailto:)/i.test(url)) throw new Error("email links must be https");
-  return esc(url);
-}
-
-/** Base address of the email images, without a trailing slash. http is allowed only for a local preview. */
-function assetUrl(base: string, file: string): string {
-  if (!/^(https:\/\/|http:\/\/127\.0\.0\.1|http:\/\/localhost|file:\/\/)/.test(base)) throw new Error("assetBase must be https");
-  return esc(`${base.replace(/\/+$/, "")}/${file}`);
-}
-
-// ---------- Blocks, each one a table row of the content column ----------
-
-const row = (inner: string, padding = "0 0 24px 0") =>
-  `<tr><td class="px" style="padding:${padding};">${inner}</td></tr>`;
-
-/** A small label above the title, in the accent colour (orange on dark is still readable). */
-export function eyebrow(text: string): string {
-  return row(
-    `<p style="margin:0;font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:${LIGHT.link};" class="t-link">${esc(text)}</p>`,
-    "0 0 8px 0",
-  );
-}
-
-export function heading(text: string): string {
-  return row(
-    `<h1 style="margin:0;font-family:${FONT};font-size:26px;line-height:32px;font-weight:800;letter-spacing:-0.3px;color:${LIGHT.fg};" class="t-fg">${esc(text)}</h1>`,
-    "0 0 16px 0",
-  );
-}
-
-/** A paragraph. Parts given as { strong } are bold; everything is escaped. */
-export function paragraph(parts: string | Array<string | { strong: string }>, last = false): string {
-  const list = typeof parts === "string" ? [parts] : parts;
-  const html = list
-    .map((p) => (typeof p === "string" ? esc(p) : `<strong style="font-weight:700;color:${LIGHT.fg};" class="t-fg">${esc(p.strong)}</strong>`))
-    .join("");
-  return row(
-    `<p style="margin:0;font-family:${FONT};font-size:16px;line-height:25px;color:${LIGHT.fg};" class="t-fg">${html}</p>`,
-    last ? "0 0 28px 0" : "0 0 14px 0",
-  );
-}
-
-/**
- * The details that matter, as a card with label and value rows, like the portal's metadata section. The title sits
- * above a dashed line, the way a bus ticket tears.
- */
-export function details(title: string, rows: Array<{ label: string; value: string }>): string {
-  const lines = rows
-    .map(
-      (r, i) => `<tr>
-<td class="t-muted stack" style="padding:${i === 0 ? "14px" : "10px"} 0 0 0;font-family:${FONT};font-size:14px;line-height:20px;color:${LIGHT.muted};width:38%;vertical-align:top;">${esc(r.label)}</td>
-<td class="t-fg stack stack-value" style="padding:${i === 0 ? "14px" : "10px"} 0 0 12px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${LIGHT.fg};vertical-align:top;overflow-wrap:break-word;">${esc(r.value)}</td>
-</tr>`,
-    )
-    .join("\n");
-  return row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background-color:${LIGHT.surface2};border-radius:16px;" class="b-surface2">
-<tr><td style="padding:18px 20px 20px 20px;">
+  return `${teeth("top")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="b-surface2" bgcolor="${LIGHT.surface2}" style="border-collapse:separate;background-color:${LIGHT.surface2};">
+<tr><td colspan="3" ${bg}padding:14px 20px 0 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="vertical-align:middle;">${label(p.title)}</td>
+<td align="right" style="vertical-align:middle;"><span style="display:inline-block;padding:4px 9px;border-radius:6px;background-color:${LIGHT.accent};font-family:${FONT};font-size:11px;line-height:15px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:${LIGHT.onAccent};">${esc(p.badge)}</span></td>
+</tr></table>
+</td></tr>
+<tr><td colspan="3" ${bg}padding:16px 20px 18px 20px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td colspan="2" style="padding:0 0 12px 0;border-bottom:2px dashed ${LIGHT.line};font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:${LIGHT.muted};" class="t-muted bd-line">${esc(title)}</td></tr>
-${lines}
+<tr>
+<td width="39%" style="width:39%;vertical-align:bottom;padding:0 0 4px 0;">${label(p.fromLabel)}</td>
+<td width="22%" style="width:22%;"></td>
+<td width="39%" align="right" style="width:39%;vertical-align:bottom;padding:0 0 4px 0;text-align:right;">${label(p.toLabel)}</td>
+</tr>
+<tr>
+<td style="vertical-align:middle;">${value(p.from, 20)}</td>
+<td align="center" style="vertical-align:middle;padding:3px 0 0 0;">${miniRoute()}</td>
+<td align="right" style="vertical-align:middle;text-align:right;">${value(p.to, 20)}</td>
+</tr>
 </table>
 </td></tr>
-</table>`, "0 0 28px 0");
-}
-
-/** Numbered steps. The numbers sit in teal discs (square in Outlook on Windows, which ignores rounded corners). */
-export function steps(title: string, items: Array<string | Array<string | { strong: string }>>): string {
-  const body = items
-    .map((item, i) => {
-      const parts = typeof item === "string" ? [item] : item;
-      const text = parts
-        .map((p) => (typeof p === "string" ? esc(p) : `<strong style="font-weight:700;">${esc(p.strong)}</strong>`))
-        .join("");
-      return `<tr>
-<td width="28" style="width:28px;padding:0 14px ${i === items.length - 1 ? "0" : "14px"} 0;vertical-align:top;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="28" height="28" align="center" style="width:28px;height:28px;border-radius:14px;background-color:${LIGHT.brand};font-family:${FONT};font-size:14px;line-height:28px;font-weight:800;color:#ffffff;" class="b-step">${i + 1}</td></tr></table>
-</td>
-<td style="padding:3px 0 ${i === items.length - 1 ? "0" : "14px"} 0;vertical-align:top;font-family:${FONT};font-size:16px;line-height:23px;color:${LIGHT.fg};" class="t-fg">${text}</td>
-</tr>`;
-    })
-    .join("\n");
-  return row(`<p style="margin:0 0 14px 0;font-family:${FONT};font-size:17px;line-height:24px;font-weight:800;color:${LIGHT.fg};" class="t-fg">${esc(title)}</p>
+<tr>${notch("left")}<td ${bg}padding:0 6px;vertical-align:middle;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="1" class="bd-line" style="height:1px;border-top:2px dashed ${LIGHT.line};font-size:0;line-height:0;">&nbsp;</td></tr></table></td>${notch("right")}</tr>
+<tr><td colspan="3" ${bg}padding:16px 20px 4px 20px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${body}
-</table>`, "0 0 28px 0");
+${fieldRows.join("\n")}
+</table>
+</td></tr>
+<tr><td colspan="3" ${bg}padding:4px 20px 18px 20px;">${barcode()}</td></tr>
+</table>
+${teeth("bottom")}`;
 }
 
-/**
- * The one action, as a "bulletproof" button: a coloured cell with a padded link, so it is a button in every client,
- * including Outlook on Windows (where only the label is clickable). Full width on a phone.
- */
-export function button(label: string, href: string): string {
-  return row(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn-wrap">
+/** Numbered lines for the way there. */
+export function wayThere(items: Array<readonly Part[]>): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items
+    .map(
+      (parts, i) => `<tr>
+<td width="24" style="width:24px;padding:0 0 ${i === items.length - 1 ? 0 : 10}px 0;vertical-align:top;font-family:${FONT};font-size:16px;line-height:24px;font-weight:800;color:${LIGHT.accent};">${i + 1}.</td>
+<td style="padding:0 0 ${i === items.length - 1 ? 0 : 10}px 0;vertical-align:top;font-family:${FONT};font-size:16px;line-height:24px;color:${LIGHT.fg};" class="t-fg">${inline(parts)}</td>
+</tr>`,
+    )
+    .join("")}</table>`;
+}
+
+/** The bulletproof button (see layout.ts). Full width on a phone. */
+export function action(label: string, href: string, lead: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn-wrap">
 <tr><td align="center" bgcolor="${LIGHT.accent}" style="border-radius:8px;background-color:${LIGHT.accent};">
-<a href="${safeUrl(href)}" target="_blank" class="btn" style="display:inline-block;padding:15px 28px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:800;color:${LIGHT.onAccent};text-decoration:none;border-radius:8px;mso-padding-alt:0;">
+<a href="${safeUrl(href)}" target="_blank" class="btn" style="display:inline-block;padding:15px 30px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:800;color:${LIGHT.onAccent};text-decoration:none;border-radius:8px;mso-padding-alt:0;">
 <!--[if mso]><i style="mso-font-width:150%;mso-text-raise:22pt;">&#8202;</i><![endif]--><span style="mso-text-raise:11pt;">${esc(label)}</span><!--[if mso]><i style="mso-font-width:150%;">&#8202;</i><![endif]-->
 </a>
 </td></tr>
-</table>`, "0 0 16px 0");
+</table>
+<p style="margin:14px 0 0 0;font-family:${FONT};font-size:13px;line-height:19px;color:${LIGHT.muted};" class="t-muted">${esc(lead)} <a href="${safeUrl(href)}" target="_blank" class="t-link" style="color:${LIGHT.link};text-decoration:none;overflow-wrap:break-word;">${esc(href.replace(/^https:\/\//, ""))}</a></p>`;
 }
-
-/** The link written out under the button, for when the button does not work. */
-export function linkFallback(lead: string, href: string): string {
-  return row(
-    `<p style="margin:0;font-family:${FONT};font-size:13px;line-height:19px;color:${LIGHT.muted};" class="t-muted">${esc(lead)} <a href="${safeUrl(href)}" target="_blank" style="color:${LIGHT.link};text-decoration:none;overflow-wrap:break-word;" class="t-link">${esc(href.replace(/^https:\/\//, ""))}</a></p>`,
-    "0 0 28px 0",
-  );
-}
-
-/** A quieter closing note, above a thin line. */
-export function note(paragraphs: string[]): string {
-  const ps = paragraphs
-    .map(
-      (p, i) =>
-        `<p style="margin:${i === 0 ? "0" : "10px"} 0 0 0;font-family:${FONT};font-size:14px;line-height:21px;color:${LIGHT.muted};" class="t-muted">${esc(p)}</p>`,
-    )
-    .join("");
-  return row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:20px 0 0 0;border-top:1px solid ${LIGHT.line};" class="bd-line">${ps}</td></tr></table>`, "0");
-}
-
-// ---------- The page ----------
 
 export type LayoutInput = {
   locale: EmailLocale;
   title: string;
   preheader: string;
-  /** Rows made with the blocks above. */
-  blocks: string[];
-  /** Short lines under the card: why they got it, who sent it. */
+  hero: { tag: string; headline: string; lead: string; pattern: PatternKind };
+  /** Rows made with chapter(). */
+  chapters: string[];
+  /** The quiet lines under the journey. */
+  notes: readonly string[];
   footer: string[];
   assetBase: string;
 };
 
-export function layout({ locale, title, preheader, blocks, footer, assetBase }: LayoutInput): string {
-  const logoAlt = "BusIn";
-  // Spaces after the preheader keep inboxes from pulling the email's first words into the preview line.
+export function layout({ locale, title, preheader, hero, chapters, notes, footer, assetBase }: LayoutInput): string {
   const filler = "&#847;&zwnj;&nbsp;".repeat(60);
   const foot = footer
-    .map(
-      (f, i) =>
-        `<p style="margin:${i === 0 ? "0" : "6px"} 0 0 0;font-family:${FONT};font-size:12px;line-height:18px;color:${LIGHT.muted};" class="t-muted">${esc(f)}</p>`,
-    )
+    .map((f, i) => `<p style="margin:${i === 0 ? "0" : "6px"} 0 0 0;font-family:${FONT};font-size:12px;line-height:18px;color:${LIGHT.muted};" class="t-muted">${esc(f)}</p>`)
+    .join("");
+  const noteHtml = notes
+    .map((n, i) => `<p style="margin:${i === 0 ? 0 : 8}px 0 0 0;font-family:${FONT};font-size:13px;line-height:20px;color:${LIGHT.muted};" class="t-muted">${esc(n)}</p>`)
     .join("");
 
   return `<!DOCTYPE html>
@@ -221,31 +216,31 @@ a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !im
 u + #body a { color: inherit; text-decoration: none; }
 @media only screen and (max-width: 620px) {
   .shell { padding: 12px 10px 24px 10px !important; }
-  .card-pad { padding: 28px 22px 26px 22px !important; }
-  .head-pad { padding: 22px 22px !important; }
+  .card-pad { padding: 30px 20px 26px 20px !important; }
+  .hero-pad { padding: 22px 20px 30px 20px !important; }
+  .hero-title { font-size: 27px !important; line-height: 33px !important; }
   .btn-wrap { width: 100% !important; }
   .btn { display: block !important; }
-  .stack { display: block !important; width: 100% !important; }
-  .stack-value { padding: 2px 0 0 0 !important; }
 }
 @media (prefers-color-scheme: dark) {
   .b-bg { background-color: ${DARK.bg} !important; }
   .b-surface { background-color: ${DARK.surface} !important; }
   .b-surface2 { background-color: ${DARK.surface2} !important; }
-  .b-head { background-color: ${DARK.brand} !important; }
-  .b-step { background-color: ${LIGHT.accent} !important; color: ${LIGHT.onAccent} !important; }
+  .b-hero { background-color: ${DARK.brand} !important; }
   .t-fg { color: ${DARK.fg} !important; }
   .t-muted { color: ${DARK.muted} !important; }
   .t-link { color: ${DARK.link} !important; }
   .bd-line { border-color: ${DARK.line} !important; }
+  .b-ink { background-color: ${DARK.fg} !important; }
 }
 [data-ogsc] .b-bg { background-color: ${DARK.bg} !important; }
 [data-ogsc] .b-surface { background-color: ${DARK.surface} !important; }
 [data-ogsc] .b-surface2 { background-color: ${DARK.surface2} !important; }
-[data-ogsc] .b-head { background-color: ${DARK.brand} !important; }
+[data-ogsc] .b-hero { background-color: ${DARK.brand} !important; }
 [data-ogsc] .t-fg { color: ${DARK.fg} !important; }
 [data-ogsc] .t-muted { color: ${DARK.muted} !important; }
 [data-ogsc] .t-link { color: ${DARK.link} !important; }
+[data-ogsc] .b-ink { background-color: ${DARK.fg} !important; }
 </style>
 </head>
 <body id="body" class="b-bg" style="margin:0;padding:0;background-color:${LIGHT.bg};word-spacing:normal;">
@@ -255,15 +250,19 @@ u + #body a { color: inherit; text-decoration: none; }
 <tr><td align="center" class="shell" style="padding:32px 16px 40px 16px;">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;">
-<tr><td class="b-head head-pad" bgcolor="${LIGHT.brand}" style="background-color:${LIGHT.brand};border-radius:16px 16px 0 0;padding:24px 36px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="vertical-align:middle;"><img src="${assetUrl(assetBase, "logo-white.png")}" width="88" height="56" alt="${logoAlt}" style="display:block;width:88px;height:56px;border:0;font-family:${FONT};font-size:22px;font-weight:800;color:#ffffff;"></td>
-<td align="right" style="vertical-align:middle;"><img src="${assetUrl(assetBase, "route.png")}" width="132" height="16" alt="" style="display:block;width:132px;height:16px;border:0;"></td>
-</tr></table>
-</td></tr>
-<tr><td class="b-surface card-pad" bgcolor="${LIGHT.surface}" style="background-color:${LIGHT.surface};border-radius:0 0 16px 16px;padding:36px 36px 32px 36px;">
+<tr><td class="b-hero hero-pad" bgcolor="${HERO.bg}" style="background-color:${HERO.bg};border-radius:18px 18px 0 0;padding:26px 40px 34px 40px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${blocks.join("\n")}
+<tr><td style="vertical-align:middle;"><img src="${assetUrl(assetBase, "logo-white.png")}" width="72" height="46" alt="BusIn" style="display:block;width:72px;height:46px;border:0;font-family:${FONT};font-size:20px;font-weight:800;color:#ffffff;"></td>
+<td align="right" style="vertical-align:middle;font-family:${FONT};font-size:12px;line-height:16px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${LIGHT.accent};">${esc(hero.tag)}</td></tr>
+<tr><td colspan="2" style="padding:26px 0 0 0;">${pattern(hero.pattern)}</td></tr>
+<tr><td colspan="2" style="padding:30px 0 0 0;"><h1 class="hero-title" style="margin:0;font-family:${FONT};font-size:32px;line-height:38px;font-weight:800;letter-spacing:-0.5px;color:${HERO.fg};">${esc(hero.headline)}</h1></td></tr>
+<tr><td colspan="2" style="padding:12px 0 0 0;"><p style="margin:0;font-family:${FONT};font-size:17px;line-height:26px;color:${HERO.soft};">${esc(hero.lead)}</p></td></tr>
+</table>
+</td></tr>
+<tr><td class="b-surface card-pad" bgcolor="${LIGHT.surface}" style="background-color:${LIGHT.surface};border-radius:0 0 18px 18px;padding:34px 40px 30px 40px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+${chapters.join("\n")}
+<tr><td style="padding:30px 0 0 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="bd-line" style="padding:18px 0 0 0;border-top:1px solid ${LIGHT.line};">${noteHtml}</td></tr></table></td></tr>
 </table>
 </td></tr>
 <tr><td align="center" style="padding:22px 24px 0 24px;">${foot}</td></tr>

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { renderInvite, type InviteEmail } from "./invite.ts";
-import { renderInviteBold } from "./invite-bold.ts";
-import { esc, safeUrl } from "./layout.ts";
+import { pattern, PATTERN_KINDS } from "./patterns.ts";
+import { esc, safeUrl } from "./theme.ts";
 
 const base: InviteEmail = {
   locale: "en",
@@ -18,12 +18,18 @@ const base: InviteEmail = {
   assetBase: "https://example.com/email",
 };
 
+const all = () =>
+  (["en", "fr"] as const).flatMap((locale) =>
+    (["staff", "admin"] as const).map((role) => ({ locale, role, ...renderInvite({ ...base, locale, role, invitedBy: role === "admin" ? null : base.invitedBy }) })),
+  );
+
 test("escapes every value written into the email", () => {
-  const { html, subject } = renderInvite({ ...base, school: `<script>alert("x")</script>`, invitedBy: "A & B" });
+  const { html, subject, text } = renderInvite({ ...base, school: `<script>alert("x")</script>`, invitedBy: "A & B" });
   assert.ok(!html.includes("<script>"));
   assert.ok(html.includes("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"));
   assert.ok(html.includes("A &amp; B"));
   assert.equal(subject, `Join <script>alert("x")</script> on BusIn`, "the subject is plain text, escaped by the sender");
+  assert.ok(text.includes(`Next stop: <script>alert("x")</script>`), "the plain text is not HTML");
   assert.equal(esc(`'"<>&`), "&#39;&quot;&lt;&gt;&amp;");
 });
 
@@ -41,53 +47,50 @@ test("the date is the school's day, in the person's language", () => {
   assert.throws(() => renderInvite({ ...base, expiresAt: "not a date" }));
 });
 
-test("staff and administrators get their own action and steps", () => {
+test("staff and administrators get their own story and action", () => {
   const staff = renderInvite(base);
   assert.ok(staff.html.includes("Get BusIn Ops"));
   assert.ok(staff.text.includes("Paul Mbarga added you to the staff of ICT University"));
+  assert.ok(staff.text.includes("Invited by: Paul Mbarga"));
   const admin = renderInvite({ ...base, role: "admin", invitedBy: null, actionUrl: "https://example.com/login" });
   assert.ok(admin.html.includes("Open BusIn"));
   assert.ok(admin.text.includes("BusIn set up ICT University"));
+  assert.ok(admin.text.includes("Invited by: BusIn"));
   assert.ok(admin.text.includes("Open BusIn: https://example.com/login"));
-  const fr = renderInvite({ ...base, locale: "fr" });
+  const fr = renderInvite({ ...base, locale: "fr", role: "admin" });
   assert.equal(fr.subject, "Rejoignez ICT University sur BusIn");
+  assert.ok(fr.html.includes("Prochain arrêt : ICT University"));
   assert.ok(fr.html.startsWith("<!DOCTYPE html>") && fr.html.includes('<html lang="fr"'));
 });
 
 test("uses only what the main email clients render", () => {
-  for (const locale of ["en", "fr"] as const) {
-    for (const role of ["staff", "admin"] as const) {
-      for (const render of [renderInvite, renderInviteBold]) {
-      const { html, text } = render({ ...base, locale, role });
-      for (const banned of [/<svg/i, /<script/i, /<form/i, /<video/i, /\.webp/i, /display:\s*(flex|grid)/i, /var\(--/, /position:\s*(absolute|fixed)/i, /background-image/i, /@import|<link /i]) {
-        assert.ok(!banned.test(html), `${locale} ${role}: ${banned}`);
-      }
-      // Every image has a size and alt text.
-      for (const img of html.match(/<img [^>]*>/g) ?? []) {
-        assert.match(img, /width="\d+"/);
-        assert.match(img, /height="\d+"/);
-        assert.match(img, /alt="[^"]*"/);
-      }
-      // The content column is capped for desktop and wrapped for Outlook on Windows.
-      assert.ok(html.includes("max-width:600px"));
-      assert.ok(html.includes('<!--[if mso]><table role="presentation" width="600"'));
-      assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(html + text), "no emojis");
-      }
+  const banned = [/<svg/i, /<script/i, /<form/i, /<video/i, /\.webp/i, /display:\s*(flex|grid)/i, /var\(--/, /position:\s*(absolute|fixed)/i, /background-image/i, /@import|<link /i];
+  for (const { locale, role, html, text } of all()) {
+    for (const b of banned) assert.ok(!b.test(html), `${locale} ${role}: ${b}`);
+    const images = html.match(/<img [^>]*>/g) ?? [];
+    assert.equal(images.length, 1, "only the logo is an image");
+    for (const img of images) {
+      assert.match(img, /width="\d+"/);
+      assert.match(img, /height="\d+"/);
+      assert.match(img, /alt="BusIn"/);
     }
+    // The content column is capped for desktop and wrapped for Outlook on Windows.
+    assert.ok(html.includes("max-width:600px"));
+    assert.ok(html.includes('<!--[if mso]><table role="presentation" width="600"'));
+    assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(html + text), "no emojis");
+    // Gmail cuts an email off past 102 KB.
+    assert.ok(Buffer.byteLength(html) < 80_000, `${Buffer.byteLength(html)} bytes`);
   }
 });
 
-test("design B escapes too and keeps the same facts", () => {
-  const { html, text, subject } = renderInviteBold({ ...base, school: "<b>X</b>" });
-  assert.ok(!html.includes("<b>X</b>") && html.includes("&lt;b&gt;X&lt;/b&gt;"));
-  assert.equal(subject, renderInvite({ ...base, school: "<b>X</b>" }).subject);
-  assert.ok(text.includes("Next stop: <b>X</b>"));
-  assert.ok(renderInviteBold({ ...base, locale: "fr", role: "admin" }).html.includes("Prochain arrêt : ICT University"));
-});
-
-test("stays under Gmail's 102 KB limit, past which it cuts the email off", () => {
-  for (const render of [renderInvite, renderInviteBold]) {
-    const { html } = render({ ...base, locale: "fr", role: "admin" });
-    assert.ok(Buffer.byteLength(html) < 80_000, `${Buffer.byteLength(html)} bytes`);
+test("every pattern draws the same grid, each with its own orange marks", () => {
+  const seen = new Set<string>();
+  for (const kind of PATTERN_KINDS) {
+    const html = pattern(kind);
+    assert.equal((html.match(/<tr>/g) ?? []).length, 6, kind);
+    assert.equal((html.match(/<td /g) ?? []).length, 6 * 22, kind);
+    assert.ok(/#f5951f/.test(html), `${kind} has orange`);
+    assert.ok(!seen.has(html), `${kind} differs from the others`);
+    seen.add(html);
   }
 });
