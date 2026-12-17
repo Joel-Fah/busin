@@ -8,8 +8,8 @@
 //      suspended the account (admin_set_user_status) or restored it. A suspended account can do nothing and nothing is
 //      done to it until it is restored. No reason is recorded, so the email sends the person to the school. Pattern frame.
 
-import { action, bullets, chapter, layout, pass, quote, text } from "./layout.ts";
-import { type EmailLocale, formatDate, formatShortDate, type Part, plain, type Rendered } from "./theme.ts";
+import { action, bullets, chapter, layout, quote, shift, text } from "./layout.ts";
+import { type EmailLocale, formatDate, type Part, plain, type Rendered } from "./theme.ts";
 
 type Role = "student" | "staff" | "admin";
 
@@ -52,16 +52,9 @@ export type AccountStatusEmail = {
 const T = {
   en: {
     happened: "What happened",
-    ticket: "Your ticket",
     fallback: "Button not working? Open",
-    you: "You",
-    to: "To",
-    from: "From",
-    signedInAs: "Signed in as",
-    asked: "Asked",
-    school: "School",
-    role: "Role",
-    roles: { student: "Student", staff: "Staff", admin: "Administrator" },
+    before: "Before",
+    now: "Now",
     brand: "BusIn, campus bus subscriptions and tracking.",
 
     request: {
@@ -77,9 +70,10 @@ const T = {
         preheader: "Open BusIn Ops on your phone: it now opens for your school.",
         headline: "Welcome to the team",
         lead: (school: string) => `${school} approved your request for staff access.`,
-        pass: "Staff pass",
-        badge: "Staff",
-        approvedOn: "Approved",
+        account: "Your account",
+        student: "Student",
+        staff: (school: string) => `Staff at ${school}`,
+        since: (day: string) => `Approved on ${day}.`,
         changes: "What changes",
         list: [
           "BusIn Ops opens for you. Drivers and assistants run the trips and scan students as they board.",
@@ -99,11 +93,15 @@ const T = {
         lead: (school: string) => `${school} declined your request for staff access. Your account stays as it was.`,
         noNote: "They left no note.",
         theirNote: "The school's note",
-        pass: "Staff access request",
-        badge: "Declined",
-        declinedOn: "Declined",
+        request: "Your request",
+        stays: "Your account",
+        student: "Student",
+        asked: "Asked for",
+        staff: "Staff access",
+        notApproved: (day: string) => `Not approved on ${day}.`,
         left: "Requests left",
         leftValue: (n: number) => `${n} of 3`,
+        leftLine: (n: number) => `Requests left: ${n} of 3.`,
         same: "What stays the same",
         list: ["Your account stays as it was. Nothing is blocked.", "You can still use this address as a student, in the BusIn app."],
         arrival: "What you can do",
@@ -119,11 +117,10 @@ const T = {
 
     status: {
       tag: "Account",
-      pass: "BusIn account",
-      before: "Before",
-      now: "Now",
+      account: "Your account",
       active: "Active",
       suspendedWord: "Suspended",
+      since: (day: string) => `Since ${day}.`,
       footer: (school: string) => `You received this because this address has a BusIn account at ${school}.`,
       suspended: {
         subject: "Your BusIn account is suspended",
@@ -172,16 +169,9 @@ const T = {
   },
   fr: {
     happened: "Ce qui s'est passé",
-    ticket: "Votre billet",
     fallback: "Le bouton ne marche pas ? Ouvrez",
-    you: "Vous",
-    to: "Vers",
-    from: "De",
-    signedInAs: "Connexion avec",
-    asked: "Demandé",
-    school: "École",
-    role: "Rôle",
-    roles: { student: "Étudiant", staff: "Personnel", admin: "Administrateur" },
+    before: "Avant",
+    now: "Maintenant",
     brand: "BusIn, abonnements et suivi des bus de campus.",
 
     request: {
@@ -197,9 +187,10 @@ const T = {
         preheader: "Ouvrez BusIn Ops sur votre téléphone : l'application s'ouvre désormais pour votre école.",
         headline: "Bienvenue dans l'équipe",
         lead: (school: string) => `${school} a approuvé votre demande d'accès du personnel.`,
-        pass: "Carte du personnel",
-        badge: "Personnel",
-        approvedOn: "Approuvé",
+        account: "Votre compte",
+        student: "Étudiant",
+        staff: (school: string) => `Personnel de ${school}`,
+        since: (day: string) => `Approuvé le ${day}.`,
         changes: "Ce qui change",
         list: [
           "BusIn Ops s'ouvre pour vous. Les chauffeurs et assistants font les trajets et scannent les étudiants à la montée.",
@@ -229,11 +220,15 @@ const T = {
         lead: (school: string) => `${school} a refusé votre demande d'accès du personnel. Votre compte reste tel quel.`,
         noNote: "Aucune note n'a été laissée.",
         theirNote: "La note de l'école",
-        pass: "Demande d'accès du personnel",
-        badge: "Refusée",
-        declinedOn: "Refusée",
+        request: "Votre demande",
+        stays: "Votre compte",
+        student: "Étudiant",
+        asked: "Demandé",
+        staff: "L'accès du personnel",
+        notApproved: (day: string) => `Refusée le ${day}.`,
         left: "Demandes restantes",
         leftValue: (n: number) => `${n} sur 3`,
+        leftLine: (n: number) => `Demandes restantes : ${n} sur 3.`,
         same: "Ce qui ne change pas",
         list: ["Votre compte reste tel quel. Rien n'est bloqué.", "Vous pouvez toujours utiliser cette adresse en tant qu'étudiant, dans l'application BusIn."],
         arrival: "Ce que vous pouvez faire",
@@ -249,11 +244,10 @@ const T = {
 
     status: {
       tag: "Compte",
-      pass: "Compte BusIn",
-      before: "Avant",
-      now: "Maintenant",
+      account: "Votre compte",
       active: "Actif",
       suspendedWord: "Suspendu",
+      since: (day: string) => `Depuis le ${day}.`,
       footer: (school: string) => `Vous recevez ce message car cette adresse a un compte BusIn chez ${school}.`,
       suspended: {
         subject: "Votre compte BusIn est suspendu",
@@ -324,20 +318,14 @@ export function renderStaffRequestDecided(input: StaffRequestDecidedEmail): Rend
   const asked = input.requestedAt ? formatDate(input.requestedAt, locale, timeZone) : null;
   const decided = formatDate(input.decidedAt, locale, timeZone);
   const footer = [q.footer(school), t.brand];
-  const dates = [
-    ...(input.requestedAt ? [{ label: t.asked, value: formatShortDate(input.requestedAt, locale, timeZone), nowrap: true }] : []),
-  ];
+  const decidedLong = formatDate(input.decidedAt, locale, timeZone);
 
   if (input.decision === "approved") {
     const a = q.approved;
     const story = q.story(asked, school, decided, a.verb);
     const subject = a.subject(school);
     const arrive = a.arrive(email, school);
-    const fields = [
-      { label: t.signedInAs, value: email, wide: true },
-      ...dates,
-      { label: a.approvedOn, value: formatShortDate(input.decidedAt, locale, timeZone), nowrap: true },
-    ];
+    const since = a.since(decidedLong);
     const html = layout({
       locale,
       title: subject,
@@ -346,7 +334,7 @@ export function renderStaffRequestDecided(input: StaffRequestDecidedEmail): Rend
       hero: { tag: q.tag, headline: a.headline, lead: a.lead(school), pattern: "arrival" },
       chapters: [
         chapter(t.happened, text(story, { last: true })),
-        chapter(t.ticket, pass({ title: a.pass, badge: a.badge, fromLabel: t.from, from: t.you, toLabel: t.to, to: school, fields })),
+        chapter(a.account, shift({ fromLabel: t.before, from: a.student, toLabel: t.now, to: a.staff(school), tone: "go", sub: since })),
         chapter(a.changes, bullets([...a.list])),
         chapter(a.arrival, text(arrive, { size: 17, last: true }), true),
       ],
@@ -360,8 +348,10 @@ export function renderStaffRequestDecided(input: StaffRequestDecidedEmail): Rend
       t.happened,
       story,
       "",
-      t.ticket,
-      ...fields.map((f) => `${f.label}: ${f.value}`),
+      a.account,
+      `${t.before}: ${a.student}`,
+      `${t.now}: ${a.staff(school)}`,
+      since,
       "",
       a.changes,
       ...a.list.map((l) => `- ${l}`),
@@ -384,12 +374,7 @@ export function renderStaffRequestDecided(input: StaffRequestDecidedEmail): Rend
   const subject = d.subject(school);
   const preheader = d.preheader(left);
   const again = d.again(school, left);
-  const fields = [
-    { label: t.signedInAs, value: email, wide: true },
-    ...dates,
-    { label: d.declinedOn, value: formatShortDate(input.decidedAt, locale, timeZone), nowrap: true },
-    ...(left == null ? [] : [{ label: d.left, value: d.leftValue(left), nowrap: true }]),
-  ];
+  const outcome = `${d.notApproved(decidedLong)}${left == null ? "" : ` ${d.leftLine(left)}`}`;
   const html = layout({
     locale,
     title: subject,
@@ -399,7 +384,7 @@ export function renderStaffRequestDecided(input: StaffRequestDecidedEmail): Rend
     chapters: [
       chapter(t.happened, text(story, { last: true })),
       ...(note ? [chapter(d.theirNote, quote(note))] : []),
-      chapter(t.ticket, pass({ title: d.pass, badge: d.badge, fromLabel: t.from, from: t.you, toLabel: t.to, to: school, fields, voided: true })),
+      chapter(d.request, shift({ fromLabel: d.stays, from: d.student, toLabel: d.asked, to: d.staff, tone: "off", sub: outcome })),
       chapter(d.same, bullets([...d.list])),
       chapter(d.arrival, text(again, { size: 17, last: true }), true),
     ],
@@ -414,8 +399,11 @@ export function renderStaffRequestDecided(input: StaffRequestDecidedEmail): Rend
     story,
     ...(note ? ["", d.theirNote, note] : []),
     "",
-    t.ticket,
-    ...fields.map((f) => `${f.label}: ${f.value}`),
+    d.request,
+    `${d.stays}: ${d.student}`,
+    `${d.asked}: ${d.staff}`,
+    d.notApproved(decidedLong),
+    ...(left == null ? [] : [`${d.left}: ${d.leftValue(left)}`]),
     "",
     d.same,
     ...d.list.map((l) => `- ${l}`),
@@ -438,12 +426,7 @@ export function renderAccountStatus(input: AccountStatusEmail): Rendered {
   const s = t.status;
   const { locale, school, role, timeZone } = input;
   const date = formatDate(input.changedAt, locale, timeZone);
-  const short = formatShortDate(input.changedAt, locale, timeZone);
   const footer = [s.footer(school), t.brand];
-  const fields = [
-    { label: t.school, value: school },
-    { label: t.role, value: t.roles[role] },
-  ];
 
   if (input.change === "suspended") {
     const x = s.suspended;
@@ -458,7 +441,7 @@ export function renderAccountStatus(input: AccountStatusEmail): Rendered {
       hero: { tag: s.tag, headline: x.headline, lead: x.lead(school, date), pattern: "frame" },
       chapters: [
         chapter(t.happened, text(story, { last: true })),
-        chapter(t.ticket, pass({ title: s.pass, badge: short, fromLabel: s.before, from: s.active, toLabel: s.now, to: s.suspendedWord, fields, voided: true })),
+        chapter(s.account, shift({ fromLabel: t.before, from: s.active, toLabel: t.now, to: s.suspendedWord, tone: "off", sub: s.since(date) })),
         chapter(x.meanwhile, bullets([...list]) + gap + text(x.kept, { last: true })),
         chapter(x.arrival, text(arrive, { size: 17, last: true }), true),
       ],
@@ -501,7 +484,7 @@ export function renderAccountStatus(input: AccountStatusEmail): Rendered {
     hero: { tag: s.tag, headline: x.headline, lead: x.lead(school, date), pattern: "frame" },
     chapters: [
       chapter(t.happened, text(story, { last: true })),
-      chapter(t.ticket, pass({ title: s.pass, badge: short, fromLabel: s.before, from: s.suspendedWord, toLabel: s.now, to: s.active, fields })),
+      chapter(s.account, shift({ fromLabel: t.before, from: s.suspendedWord, toLabel: t.now, to: s.active, tone: "go", sub: s.since(date) })),
       chapter(x.works, bullets([...list])),
       chapter(x.arrival, text(x.arrive[role], { size: 17, last: !url }) + (url ? action(x.action, url, t.fallback) : ""), true),
     ],

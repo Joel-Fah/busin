@@ -7,8 +7,8 @@
 //      installment_paid and installment_rejected). An administrator can also mark a part paid without a receipt.
 //      Accepted: arrival; refused: break.
 
-import { action, chapter, layout, pass, quote, text, wayThere } from "./layout.ts";
-import { esc, type EmailLocale, FONT, formatDate, formatShortDate, LIGHT, type Part, plain, type Rendered } from "./theme.ts";
+import { action, calendar, chapter, layout, meter, quote, text, wayThere } from "./layout.ts";
+import { dateParts, esc, type EmailLocale, FONT, formatDate, formatShortDate, LIGHT, type Part, plain, type Rendered } from "./theme.ts";
 
 /** A part as subscription_installments has it. */
 export type PlanPart = {
@@ -58,18 +58,9 @@ export type InstallmentReviewedEmail = Common & {
 const T = {
   en: {
     tag: "Payment",
-    pass: "Installment",
-    partLabel: "Part",
-    partOf: (n: number, total: number) => `${n} of ${total}`,
     partName: (n: number) => `Part ${n}`,
-    amount: "Amount",
-    share: "Share",
-    semester: "Semester",
-    school: "School",
-    dueLabel: "Due",
     dueOn: (date: string) => `Due ${date}`,
     status: { paid: "Paid", submitted: "Proof sent, waiting for the school", rejected: (date: string) => `Proof not accepted, due ${date}` },
-    ticket: "Your ticket",
     plan: "Your plan",
     way: "The way there",
     fallback: "Button not working? Open",
@@ -86,7 +77,9 @@ const T = {
       preheader: (school: string) => `Pay ${school}, then send a photo of the receipt in BusIn.`,
       headline: (n: number, days: number) => (days <= 0 ? `Part ${n} is due today` : days === 1 ? `Part ${n} is due tomorrow` : `Part ${n} is due in ${days} days`),
       lead: (amount: string, school: string, date: string) => `${amount} to ${school}, by ${date}.`,
-      badge: (days: number) => (days <= 0 ? "Due today" : days === 1 ? "Due tomorrow" : `In ${days} days`),
+      date: "The due date",
+      dueIn: (amount: string, days: number): Part[] => [{ strong: amount }, days <= 0 ? " due today" : days === 1 ? " due tomorrow" : ` due in ${days} days`],
+      sub: (n: number, total: number, semester: string, share: string) => `Part ${n} of ${total} of your ${semester} subscription, ${share} of the price.`,
       coming: "Coming up",
       intro: (n: number, total: number, semester: string, amount: string, when: string): Part[] => [
         `Part ${n} of ${total} of your ${semester} bus subscription, `,
@@ -114,9 +107,9 @@ const T = {
         `On ${sent} you sent a photo of your receipt for part ${n} of your ${semester} bus subscription. ${school} checked it and accepted it on ${decided}.`,
       withoutReceipt: (decided: string, school: string, n: number, semester: string) => `On ${decided}, ${school} marked part ${n} of your ${semester} bus subscription as paid.`,
       noteLead: "Their note:",
-      badge: "Paid",
-      to: "Paid",
-      sent: "Receipt sent",
+      paidSoFar: "Paid so far",
+      count: (paid: number, total: number): Part[] => [{ strong: `${paid} of ${total}` }, total === 1 ? " part paid" : " parts paid"],
+      received: (n: number, amount: string, date: string) => `Part ${n}, ${amount}, recorded on ${date}.`,
       left: "What is left",
       next: (n: number, amount: string, date: string): Part[] => ["Next: ", { strong: `part ${n}, ${amount}` }, `, due on ${date}. BusIn reminds you three days before and on the day.`],
       done: (semester: string): Part[] => ["That was the last part: your ", { strong: `${semester} bus subscription is paid in full` }, "."],
@@ -137,6 +130,9 @@ const T = {
       reason: "The school's reason",
       noReason: (school: string) => `${school} gave no reason. Its transport office can tell you why.`,
       badge: "Not accepted",
+      open: "Still open",
+      resend: (amount: string): Part[] => ["Send a new receipt for ", { strong: amount }],
+      openSub: (n: number, total: number, date: string) => `Part ${n} of ${total}, due on ${date}.`,
       fix: ["Get a receipt that answers the school's reason."] as Part[],
       arrival: "Arrival",
       arrive: (school: string, n: number, date: string) => `${school} checks the new photo. Until a receipt is accepted, part ${n} stays open, due on ${date}.`,
@@ -145,18 +141,9 @@ const T = {
   },
   fr: {
     tag: "Paiement",
-    pass: "Paiement échelonné",
-    partLabel: "Tranche",
-    partOf: (n: number, total: number) => `${n} sur ${total}`,
     partName: (n: number) => `Tranche ${n}`,
-    amount: "Montant",
-    share: "Part",
-    semester: "Semestre",
-    school: "École",
-    dueLabel: "Échéance",
     dueOn: (date: string) => `À payer le ${date}`,
     status: { paid: "Payée", submitted: "Preuve envoyée, en attente de l'école", rejected: (date: string) => `Preuve refusée, à payer le ${date}` },
-    ticket: "Votre billet",
     plan: "Votre échéancier",
     way: "Le trajet",
     fallback: "Le bouton ne marche pas ? Ouvrez",
@@ -177,7 +164,12 @@ const T = {
       headline: (n: number, days: number) =>
         days <= 0 ? `La tranche ${n} est à payer aujourd'hui` : days === 1 ? `La tranche ${n} est à payer demain` : `La tranche ${n} est à payer dans ${days} jours`,
       lead: (amount: string, school: string, date: string) => `${amount} à ${school}, d'ici le ${date}.`,
-      badge: (days: number) => (days <= 0 ? "Aujourd'hui" : days === 1 ? "Demain" : `Dans ${days} jours`),
+      date: "L'échéance",
+      dueIn: (amount: string, days: number): Part[] => [
+        { strong: amount },
+        days <= 0 ? " à payer aujourd'hui" : days === 1 ? " à payer demain" : ` à payer dans ${days} jours`,
+      ],
+      sub: (n: number, total: number, semester: string, share: string) => `Tranche ${n} sur ${total} de votre abonnement ${semester}, soit ${share} du prix.`,
       coming: "À venir",
       intro: (n: number, total: number, semester: string, amount: string, when: string): Part[] => [
         `La tranche ${n} sur ${total} de votre abonnement au bus ${semester}, `,
@@ -206,9 +198,9 @@ const T = {
       withoutReceipt: (decided: string, school: string, n: number, semester: string) =>
         `Le ${decided}, ${school} a marqué la tranche ${n} de votre abonnement au bus ${semester} comme payée.`,
       noteLead: "Leur note :",
-      badge: "Payée",
-      to: "Payée",
-      sent: "Reçu envoyé",
+      paidSoFar: "Déjà payé",
+      count: (paid: number, total: number): Part[] => [{ strong: `${paid} sur ${total}` }, paid > 1 ? " tranches payées" : " tranche payée"],
+      received: (n: number, amount: string, date: string) => `Tranche ${n}, ${amount}, enregistrée le ${date}.`,
       left: "Ce qui reste",
       next: (n: number, amount: string, date: string): Part[] => [
         "Prochaine : ",
@@ -233,6 +225,9 @@ const T = {
       reason: "La raison de l'école",
       noReason: (school: string) => `${school} n'a pas donné de raison. Son service transport peut vous l'expliquer.`,
       badge: "Refusé",
+      open: "Toujours ouverte",
+      resend: (amount: string): Part[] => ["Envoyez un nouveau reçu pour ", { strong: amount }],
+      openSub: (n: number, total: number, date: string) => `Tranche ${n} sur ${total}, à payer le ${date}.`,
       fix: ["Munissez-vous d'un reçu qui répond à la raison de l'école."] as Part[],
       arrival: "Arrivée",
       arrive: (school: string, n: number, date: string) =>
@@ -272,13 +267,13 @@ function planBlock(plan: readonly PlanPart[], current: number, locale: EmailLoca
           : p.seq === current
             ? `<td width="8" height="8" class="b-surface" bgcolor="${LIGHT.surface}" style="width:8px;height:8px;background-color:${LIGHT.surface};border:3px solid ${LIGHT.accent};border-radius:7px;font-size:0;line-height:0;">&nbsp;</td>`
             : `<td width="8" height="8" class="b-surface bd-line" bgcolor="${LIGHT.surface}" style="width:8px;height:8px;background-color:${LIGHT.surface};border:3px solid ${LIGHT.line};border-radius:7px;font-size:0;line-height:0;">&nbsp;</td>`;
-      const top = i === 0 ? "" : `border-top:1px solid ${LIGHT.line};`;
-      const cls = i === 0 ? "" : ' class="bd-line"';
       const weight = p.seq === current ? 800 : 700;
-      return `<tr>
-<td width="26"${cls} style="width:26px;padding:12px 0;vertical-align:middle;${top}"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr>${marker}</tr></table></td>
-<td${cls} style="padding:12px 10px 12px 0;vertical-align:middle;${top}"><p style="margin:0;font-family:${FONT};font-size:15px;line-height:21px;font-weight:${weight};color:${LIGHT.fg};" class="t-fg">${esc(t.partName(p.seq))}</p><p style="margin:2px 0 0 0;font-family:${FONT};font-size:13px;line-height:18px;color:${LIGHT.muted};" class="t-muted">${esc(partStatus(p, locale))}</p></td>
-<td align="right" style="padding:12px 0;vertical-align:middle;text-align:right;white-space:nowrap;font-family:${FONT};font-size:15px;line-height:21px;font-weight:${weight};color:${LIGHT.fg};${top}" class="t-fg${i === 0 ? "" : " bd-line"}">${esc(money(p.amountXaf, locale, currency))}</td>
+      // A rule between parts, drawn as a thin cell.
+      const rule = i === 0 ? "" : `<tr><td colspan="3" height="1" class="b-line" bgcolor="${LIGHT.line}" style="height:1px;background-color:${LIGHT.line};font-size:0;line-height:0;">&nbsp;</td></tr>`;
+      return `${rule}<tr>
+<td width="26" style="width:26px;padding:12px 0;vertical-align:middle;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr>${marker}</tr></table></td>
+<td style="padding:12px 10px 12px 0;vertical-align:middle;"><p style="margin:0;font-family:${FONT};font-size:15px;line-height:21px;font-weight:${weight};color:${LIGHT.fg};" class="t-fg">${esc(t.partName(p.seq))}</p><p style="margin:2px 0 0 0;font-family:${FONT};font-size:13px;line-height:18px;color:${LIGHT.muted};" class="t-muted">${esc(partStatus(p, locale))}</p></td>
+<td align="right" style="padding:12px 0;vertical-align:middle;text-align:right;white-space:nowrap;font-family:${FONT};font-size:15px;line-height:21px;font-weight:${weight};color:${LIGHT.fg};" class="t-fg">${esc(money(p.amountXaf, locale, currency))}</td>
 </tr>`;
     })
     .join("");
@@ -325,21 +320,8 @@ export function renderInstallmentDue(input: InstallmentDueEmail): Rendered {
     chapters: [
       chapter(d.coming, text(intro, { last: !refused }) + (refused ? text(d.refused, { last: true }) : "")),
       chapter(
-        t.ticket,
-        pass({
-          title: t.pass,
-          badge: d.badge(days),
-          fromLabel: t.partLabel,
-          from: t.partOf(part, total),
-          toLabel: t.dueLabel,
-          to: day(input.dueDate, locale, timeZone, true),
-          fields: [
-            { label: t.amount, value: amount, nowrap: true },
-            { label: t.share, value: percentOf(input.percent, locale), nowrap: true },
-            { label: t.semester, value: input.semester },
-            { label: t.school, value: school },
-          ],
-        }),
+        d.date,
+        calendar({ ...dateParts(input.dueDate, locale, timeZone), title: d.dueIn(amount, days), sub: d.sub(part, total, input.semester, percentOf(input.percent, locale)) }),
       ),
       chapter(t.plan, planBlock(plan, part, locale, currency)),
       chapter(t.way, wayThere(way)),
@@ -357,13 +339,9 @@ export function renderInstallmentDue(input: InstallmentDueEmail): Rendered {
     plain(intro),
     ...(refused ? [d.refused] : []),
     "",
-    t.ticket,
-    `${t.partLabel}: ${t.partOf(part, total)}`,
-    `${t.dueLabel}: ${date}`,
-    `${t.amount}: ${amount}`,
-    `${t.share}: ${percentOf(input.percent, locale)}`,
-    `${t.semester}: ${input.semester}`,
-    `${t.school}: ${school}`,
+    d.date,
+    `${date}: ${plain(d.dueIn(amount, days))}`,
+    d.sub(part, total, input.semester, percentOf(input.percent, locale)),
     "",
     t.plan,
     ...planText(plan, locale, currency),
@@ -404,6 +382,8 @@ function renderPaid(input: InstallmentReviewedEmail): Rendered {
   const next = plan.find((p) => p.seq !== part && p.status !== "paid");
   const nextDate = next ? day(next.dueDate, locale, timeZone) : "";
   const left = next ? r.next(next.seq, money(next.amountXaf, locale, currency), nextDate) : r.done(semester);
+  const paidCount = plan.filter((p) => p.status === "paid" || p.seq === part).length;
+  const received = r.received(part, amount, formatShortDate(input.decidedAt, locale, timeZone));
   const subject = r.subject(part);
   const preheader = next ? r.preheaderNext(next.seq, money(next.amountXaf, locale, currency), nextDate) : r.preheaderDone(semester);
 
@@ -415,23 +395,7 @@ function renderPaid(input: InstallmentReviewedEmail): Rendered {
     hero: { tag: t.tag, headline: r.headline(part), lead, pattern: "arrival" },
     chapters: [
       chapter(r.happened, text(story, { last: !note }) + (note ? quote(note, { lead: r.noteLead }) : "")),
-      chapter(
-        t.ticket,
-        pass({
-          title: t.pass,
-          badge: r.badge,
-          fromLabel: t.partLabel,
-          from: t.partOf(part, plan.length),
-          toLabel: r.to,
-          to: formatShortDate(input.decidedAt, locale, timeZone),
-          fields: [
-            { label: t.amount, value: amount, nowrap: true },
-            { label: t.share, value: percentOf(input.percent, locale), nowrap: true },
-            { label: t.semester, value: semester },
-            sent ? { label: r.sent, value: formatShortDate(input.sentAt!, locale, timeZone), nowrap: true } : { label: t.school, value: school },
-          ],
-        }),
-      ),
+      chapter(r.paidSoFar, meter({ done: paidCount, total: plan.length, title: r.count(paidCount, plan.length), sub: received })),
       chapter(r.left, planBlock(plan, part, locale, currency) + gap + text(left, { last: true })),
       chapter(r.arrival, text(r.arrive, { size: 17 }) + action(r.action, input.subscriptionUrl, t.fallback), true),
     ],
@@ -447,10 +411,9 @@ function renderPaid(input: InstallmentReviewedEmail): Rendered {
     story,
     ...(note ? [`${r.noteLead} ${note}`] : []),
     "",
-    t.ticket,
-    `${t.partLabel}: ${t.partOf(part, plan.length)}`,
-    `${t.amount}: ${amount}`,
-    `${t.semester}: ${semester}`,
+    r.paidSoFar,
+    plain(r.count(paidCount, plan.length)),
+    received,
     "",
     r.left,
     ...planText(plan, locale, currency),
@@ -496,21 +459,12 @@ function renderRejected(input: InstallmentReviewedEmail): Rendered {
       chapter(r.happened, text(story, { last: true })),
       chapter(r.reason, note ? quote(note) : text(r.noReason(school), { last: true })),
       chapter(
-        t.ticket,
-        pass({
-          title: t.pass,
-          badge: r.badge,
-          fromLabel: t.partLabel,
-          from: t.partOf(part, plan.length),
-          toLabel: t.dueLabel,
-          to: day(input.dueDate, locale, timeZone, true),
-          fields: [
-            { label: t.amount, value: amount, nowrap: true },
-            { label: t.share, value: percentOf(input.percent, locale), nowrap: true },
-            { label: t.semester, value: semester },
-            { label: t.paid.sent, value: formatShortDate(input.sentAt, locale, timeZone), nowrap: true },
-          ],
-          voided: true,
+        r.open,
+        calendar({
+          ...dateParts(input.dueDate, locale, timeZone),
+          title: r.resend(amount),
+          sub: r.openSub(part, plan.length, date),
+          chip: { label: r.badge, tone: "off" },
         }),
       ),
       chapter(t.way, wayThere(way)),
@@ -530,10 +484,9 @@ function renderRejected(input: InstallmentReviewedEmail): Rendered {
     r.reason,
     note ?? r.noReason(school),
     "",
-    t.ticket,
-    `${t.partLabel}: ${t.partOf(part, plan.length)}`,
-    `${t.amount}: ${amount}`,
-    `${t.dueLabel}: ${date}`,
+    r.open,
+    `${r.badge}. ${plain(r.resend(amount))}.`,
+    r.openSub(part, plan.length, date),
     "",
     t.way,
     ...way.map((s, i) => `${i + 1}. ${plain(s)}`),

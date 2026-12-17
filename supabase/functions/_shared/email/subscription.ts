@@ -5,10 +5,11 @@
 //   25 "Your subscription was stopped" (revoked) or "is back" (restored): by the school, with its reason. Break, arrival.
 //   28 "Your subscription ends soon": before the semester or the month ends. Pattern pulse.
 // The words follow the student app (apps/admin_web/lib/i18n/student.ts): Subscription, Request again, boarding code.
-// A ticket's badge is the status the student sees in the app (Approved, Rejected, Revoked), except "Ends soon".
+// The ticket is kept for what is a pass to board (23, 25). The welcome and the rejection show where the student stands
+// on a short line of stops; the reminder shows the last day on a calendar leaf.
 
-import { action, chapter, layout, pass, quote, text, wayThere } from "./layout.ts";
-import { esc, type EmailLocale, FONT, formatDate, formatShortDate, LIGHT, type Part, plain, type Rendered } from "./theme.ts";
+import { action, calendar, chapter, layout, pass, quote, steps, text, wayThere } from "./layout.ts";
+import { dateParts, type EmailLocale, formatDate, formatShortDate, type Part, plain, type Rendered } from "./theme.ts";
 
 export type SemesterName = "fall" | "spring" | "summer";
 
@@ -81,6 +82,8 @@ export type SubscriptionEndingEmail = Common &
   Covered & {
     /** Monthly billing: the next month they can ask for (YYYY-MM-01), or null when the semester ends with this month. */
     nextMonth?: string | null;
+    /** Days from the email to the last day (0 on the day), when the sender knows it. */
+    daysLeft?: number | null;
     /** The Subscription page, for the button to ask for the next month. */
     actionUrl?: string | null;
   };
@@ -98,7 +101,7 @@ const T = {
     payment: "Payment",
     paymentModes: { full: "In full", installments: "In installments" },
     price: "Price",
-    status: { approved: "Approved", rejected: "Rejected", revoked: "Revoked", ending: "Ends soon" },
+    status: { approved: "Approved", revoked: "Revoked" },
     happened: "What happened",
     reasonLabel: "Your school's reason",
     noteLabel: "Your school's note",
@@ -117,15 +120,13 @@ const T = {
       start: "Where it starts",
       intro: (email: string, school: string): Part[] => ["You signed in to BusIn as ", { strong: email }, `, a student of ${school}.`],
       what: "With BusIn you subscribe to the school bus, board with a code on your phone and follow your bus live.",
-      pass: "BusIn account",
-      badge: "Student",
-      from: "From",
-      you: "You",
-      to: "To",
-      signedInAs: "Signed in as",
-      since: "Member since",
+      road: "Your road to the first ride",
+      stops: { account: "Account", subscribe: "Subscribe", approval: "Approval", board: "Board" },
+      opened: (date: string) => `Opened ${date}`,
+      approvalSub: "By your school",
+      boardSub: "With your code",
       prices: { semester: (p: string) => `${p} a semester`, month: (p: string) => `${p} a month` },
-      way: "The way there",
+      since: "Member since",
       steps: (school: string): Part[][] => [
         [{ strong: "Subscribe" }, ": choose the stop where you board and add a photo of your payment receipt."],
         [`${school} checks your proof and approves your request. BusIn tells you as soon as it does.`],
@@ -166,8 +167,9 @@ const T = {
       lead: (school: string) => `${school} gave a reason. You can fix it and send the request again.`,
       intro: (sent: string, school: string, period: string, stop: string, decided: string) =>
         `On ${sent} you asked ${school} for a bus subscription for ${period}, at ${stop}. On ${decided}, it did not approve it.`,
-      sent: "Sent",
-      decided: "Decided",
+      stands: "Where your request stands",
+      stops: { sent: "Request sent", reviewed: "Reviewed", no: "Not approved", again: "Send again" },
+      until: (date: string) => `Until ${date}`,
       way: "Sending it again",
       steps: [
         ["Open ", { strong: "Subscription" }, " in BusIn and choose ", { strong: "Request again" }, "."],
@@ -220,6 +222,10 @@ const T = {
         last: "Until then, nothing changes. Here is what happens after.",
       },
       where: "Where you are",
+      lastDay: "The last day",
+      endsIn: (days: number | null): Part[] =>
+        days === null ? ["Your last day on the bus"] : days <= 0 ? ["Your pass ends ", { strong: "today" }] : days === 1 ? ["Your pass ends ", { strong: "tomorrow" }] : ["Your pass ends in ", { strong: `${days} days` }],
+      chip: "Last day",
       intro: (period: string, start: string, end: string, stop: string): Part[] => [
         `Your bus subscription for ${period} covers `,
         { strong: start },
@@ -257,7 +263,7 @@ const T = {
     payment: "Paiement",
     paymentModes: { full: "En une fois", installments: "En plusieurs fois" },
     price: "Prix",
-    status: { approved: "Approuvé", rejected: "Refusé", revoked: "Révoqué", ending: "Fin proche" },
+    status: { approved: "Approuvé", revoked: "Révoqué" },
     happened: "Ce qui s'est passé",
     reasonLabel: "Motif de votre école",
     noteLabel: "Le mot de votre école",
@@ -276,15 +282,13 @@ const T = {
       start: "Le départ",
       intro: (email: string, school: string): Part[] => ["Votre compte BusIn est ouvert avec ", { strong: email }, `, chez ${school}.`],
       what: "Avec BusIn, vous vous abonnez au bus de l'école, montez avec un code sur votre téléphone et suivez votre bus en direct.",
-      pass: "Compte BusIn",
-      badge: "Étudiant",
-      from: "De",
-      you: "Vous",
-      to: "Vers",
-      signedInAs: "Connexion avec",
-      since: "Membre depuis",
+      road: "Votre chemin vers le premier trajet",
+      stops: { account: "Compte", subscribe: "S'abonner", approval: "Validation", board: "À bord" },
+      opened: (date: string) => `Ouvert le ${date}`,
+      approvalSub: "Par votre école",
+      boardSub: "Avec votre code",
       prices: { semester: (p: string) => `${p} par semestre`, month: (p: string) => `${p} par mois` },
-      way: "Le trajet",
+      since: "Membre depuis",
       steps: (school: string): Part[][] => [
         [{ strong: "Abonnez-vous" }, " : choisissez l'arrêt où vous montez et ajoutez une photo de votre reçu de paiement."],
         [`${school} vérifie votre preuve et approuve votre demande. BusIn vous prévient dès que c'est fait.`],
@@ -325,8 +329,9 @@ const T = {
       lead: (school: string) => `${school} a donné un motif. Vous pouvez corriger et renvoyer la demande.`,
       intro: (sent: string, school: string, period: string, stop: string, decided: string) =>
         `Le ${sent}, vous avez demandé à ${school} un abonnement au bus pour ${period}, à l'arrêt ${stop}. Le ${decided}, l'école ne l'a pas approuvé.`,
-      sent: "Envoyée",
-      decided: "Décision",
+      stands: "Où en est votre demande",
+      stops: { sent: "Demande envoyée", reviewed: "Examinée", no: "Non approuvée", again: "À renvoyer" },
+      until: (date: string) => `Jusqu'au ${date}`,
       way: "Pour la renvoyer",
       steps: [
         ["Ouvrez ", { strong: "Abonnement" }, " dans BusIn et choisissez ", { strong: "Refaire une demande" }, "."],
@@ -380,6 +385,16 @@ const T = {
         last: "D'ici là, rien ne change. Voici ce qui se passe ensuite.",
       },
       where: "Où vous en êtes",
+      lastDay: "Le dernier jour",
+      endsIn: (days: number | null): Part[] =>
+        days === null
+          ? ["Votre dernier jour dans le bus"]
+          : days <= 0
+            ? ["Votre abonnement se termine ", { strong: "aujourd'hui" }]
+            : days === 1
+              ? ["Votre abonnement se termine ", { strong: "demain" }]
+              : ["Votre abonnement se termine dans ", { strong: `${days} jours` }],
+      chip: "Dernier jour",
       intro: (period: string, start: string, end: string, stop: string): Part[] => [
         `Votre abonnement au bus pour ${period} couvre du `,
         { strong: start },
@@ -454,8 +469,10 @@ function coveredFields(c: Covered, locale: EmailLocale) {
   ];
 }
 
+const gap = `<div style="height:14px;line-height:14px;font-size:0;">&nbsp;</div>`;
+
 const fieldLines = (fields: Array<{ label: string; value: string }>) => fields.map((f) => `${f.label}: ${f.value}`);
-const steps = (items: readonly (readonly Part[])[]) => items.map((s, i) => `${i + 1}. ${plain(s)}`);
+const numbered = (items: readonly (readonly Part[])[]) => items.map((s, i) => `${i + 1}. ${plain(s)}`);
 
 // ---------- 21: Welcome ----------
 
@@ -469,10 +486,12 @@ export function renderStudentWelcome(input: StudentWelcomeEmail): Rendered {
   const since = formatDate(input.signedUpAt, locale, input.timeZone);
   const intro = w.intro(input.email, school);
   const way = w.steps(school);
-  const fields = [
-    { label: w.signedInAs, value: input.email, wide: true },
-    ...(input.price ? [{ label: t.price, value: w.prices[input.price.period](amount(input.price.amount, locale, input.price.currency)) }] : []),
-    { label: w.since, value: since, nowrap: true },
+  const price = input.price ? w.prices[input.price.period](amount(input.price.amount, locale, input.price.currency)) : null;
+  const road = [
+    { label: w.stops.account, sub: w.opened(formatShortDate(input.signedUpAt, locale, input.timeZone)), state: "done" as const },
+    { label: w.stops.subscribe, sub: price ?? undefined, state: "now" as const },
+    { label: w.stops.approval, sub: w.approvalSub, state: "next" as const },
+    { label: w.stops.board, sub: w.boardSub, state: "next" as const },
   ];
 
   const html = layout({
@@ -483,8 +502,7 @@ export function renderStudentWelcome(input: StudentWelcomeEmail): Rendered {
     hero: { tag: w.tag, headline: w.headline(name), lead: w.lead(school), pattern: "route" },
     chapters: [
       chapter(w.start, text(intro) + text(w.what, { last: true })),
-      chapter(t.ticket, pass({ title: w.pass, badge: w.badge, fromLabel: w.from, from: w.you, toLabel: w.to, to: school, fields })),
-      chapter(w.way, wayThere(way)),
+      chapter(w.road, steps(road) + gap + wayThere(way)),
       chapter(w.arrival, text(w.arrive, { size: 17 }) + action(w.action, input.actionUrl, t.fallback), true),
     ],
     notes: w.note(school),
@@ -499,11 +517,10 @@ export function renderStudentWelcome(input: StudentWelcomeEmail): Rendered {
     plain(intro),
     w.what,
     "",
-    t.ticket,
-    ...fieldLines(fields),
-    "",
-    w.way,
-    ...steps(way),
+    w.road,
+    ...(price ? [`${t.price}: ${price}`] : []),
+    `${w.since}: ${since}`,
+    ...numbered(way),
     "",
     w.arrival,
     w.arrive,
@@ -580,7 +597,7 @@ export function renderSubscriptionApproved(input: SubscriptionApprovedEmail): Re
     ...fieldLines(fields),
     "",
     a.way,
-    ...steps(a.steps),
+    ...numbered(a.steps),
     "",
     a.arrival,
     a.arrive(stop),
@@ -611,7 +628,12 @@ export function renderSubscriptionRejected(input: SubscriptionRejectedEmail): Re
   const preheader = r.preheader(school, end);
   const intro = r.intro(sent, school, period, stop, decided);
   const by = `${school}, ${decided}`;
-  const fields = coveredFields(input, locale);
+  const stands = [
+    { label: r.stops.sent, sub: formatShortDate(input.sentAt, locale, input.timeZone), state: "done" as const },
+    { label: r.stops.reviewed, sub: formatShortDate(input.decidedAt, locale, input.timeZone), state: "done" as const },
+    { label: r.stops.no, state: "end" as const },
+    { label: r.stops.again, sub: r.until(day(input.endsOn, locale, true)), state: "next" as const },
+  ];
 
   const html = layout({
     locale,
@@ -622,19 +644,7 @@ export function renderSubscriptionRejected(input: SubscriptionRejectedEmail): Re
     chapters: [
       chapter(t.happened, text(intro, { last: true })),
       chapter(t.reasonLabel, quote(t.quote(reason), { by })),
-      chapter(
-        t.ticketClosed,
-        pass({
-          title: t.pass,
-          badge: t.status.rejected,
-          fromLabel: r.sent,
-          from: formatShortDate(input.sentAt, locale, input.timeZone),
-          toLabel: r.decided,
-          to: formatShortDate(input.decidedAt, locale, input.timeZone),
-          fields,
-          voided: true,
-        }),
-      ),
+      chapter(r.stands, steps(stands)),
       chapter(r.way, wayThere(r.steps)),
       chapter(r.arrival, text(r.arrive(end), { size: 17 }) + action(r.action, input.againUrl, t.fallback), true),
     ],
@@ -653,12 +663,11 @@ export function renderSubscriptionRejected(input: SubscriptionRejectedEmail): Re
     t.quote(reason),
     `- ${by}`,
     "",
-    t.ticketClosed,
-    `${t.status.rejected}`,
-    ...fieldLines(fields),
+    r.stands,
+    ...stands.map((x) => `- ${x.label}${x.sub ? `, ${x.sub}` : ""}`),
     "",
     r.way,
-    ...steps(r.steps),
+    ...numbered(r.steps),
     "",
     r.arrival,
     r.arrive(end),
@@ -841,6 +850,7 @@ export function renderSubscriptionEnding(input: SubscriptionEndingEmail): Render
   const lead = next ? e.lead.next(next) : e.lead.last;
   const intro = e.intro(period, start, end, stop);
   const afterLabel = e.after(day(input.endsOn, locale, true));
+  const daysLeft = typeof input.daysLeft === "number" && Number.isFinite(input.daysLeft) ? Math.max(0, Math.round(input.daysLeft)) : null;
   const notes = next ? e.note.next(school) : e.note.last(school);
   const arrival = next
     ? chapter(e.next.label, text(e.next.text(next, school), { size: 17 }) + action(e.next.action(next), input.actionUrl!, t.fallback), true)
@@ -855,16 +865,8 @@ export function renderSubscriptionEnding(input: SubscriptionEndingEmail): Render
     chapters: [
       chapter(e.where, text(intro, { last: true })),
       chapter(
-        t.ticket,
-        pass({
-          title: t.pass,
-          badge: t.status.ending,
-          fromLabel: t.from,
-          from: day(input.startsOn, locale, true),
-          toLabel: t.until,
-          to: day(input.endsOn, locale, true),
-          fields: coveredFields(input, locale),
-        }),
+        e.lastDay,
+        calendar({ ...dateParts(input.endsOn, locale, input.timeZone), title: e.endsIn(daysLeft), sub: `${capital(period)}, ${stop}`, chip: { label: e.chip } }),
       ),
       chapter(afterLabel, text(e.afterText(after), { last: true })),
       arrival,
@@ -880,8 +882,9 @@ export function renderSubscriptionEnding(input: SubscriptionEndingEmail): Render
     e.where,
     plain(intro),
     "",
-    t.ticket,
-    ...fieldLines(coveredFields(input, locale)),
+    e.lastDay,
+    `${end}: ${plain(e.endsIn(daysLeft))}`,
+    `${capital(period)}, ${stop}`,
     "",
     afterLabel,
     e.afterText(after),

@@ -11,7 +11,7 @@ and a decision record). The list of emails to build, numbered, is in `docs/email
 |---|---|
 | `theme.ts` | Colours (the portal's tokens), font, `esc`, `safeUrl`, dates, the `Rendered` type |
 | `patterns.ts` | The hero's abstract patterns |
-| `layout.ts` | The one layout and its blocks: chapter, text, bullets, quote, ticket (normal or voided), numbered way, action |
+| `layout.ts` | The one layout and its blocks: chapter, text, bullets, quote, numbered way, action, the ticket and the widgets (calendar, steps, shift, meter, person, details, chip) |
 | `invite.ts` | The invitation to join a school as staff or administrator (emails 1 and 31) |
 | `account.ts` | Your account will be deleted (33) and Your account was deleted (34) |
 | `subscription.ts` | Student welcome (21), subscription approved (23), rejected (24), stopped or restored (25), ends soon (28) |
@@ -35,12 +35,26 @@ Each email reads from top to bottom like a trip, professional in tone:
 
 1. **Hero**, teal: the logo, a tag (Invitation, Receipt...), an abstract pattern, the headline and one line under it.
 2. **Chapters** on a dotted orange route down the left: a ring for each part (for the invitation: where it starts,
-   your ticket, the way there), each with a short label.
+   your invitation, the way there), each with a short label.
 3. **Arrival**: the last stop, filled orange, with the one button and the link written out.
 4. A quiet note above a line (why they got it, what to do if not expected), then the footer.
 
-Details that matter go on a **ticket**: toothed top and bottom edges, notches at the tear line, From and To with a
-small route, two fields per row, and a pretend barcode (decoration only, it encodes nothing).
+Each email shows what it is about in one widget, the one that fits it:
+
+| Widget | What it shows | Used for |
+|---|---|---|
+| Ticket (`pass`) | A pass or a seat: toothed edges, notches at the tear line, From and To with a small route, fields, a pretend barcode (it encodes nothing). Voided: grey badge, faded barcode | Only what is a pass: invitations (1, 31), the subscription approved (23), stopped or restored (25) |
+| `calendar` | A day that matters: a tear-off leaf (month on an orange band, the day, the weekday) beside what happens then | Deadlines and last days: deletion date (33), installment due (26), a refused proof (27), the subscription ending (28), new terms taking effect (19, 36) |
+| `steps` | Where something stands: filled stops behind, a ring for now, grey rings ahead, a dark stop where it ended | Requests and their outcome: student welcome (21), rejected (24), account deleted (34), website request (37) |
+| `shift` | Before and after: the old state, the small route, the new state (orange when given, grey dashed when taken or refused) | Role and status changes: staff access (32), account suspended or restored (35) |
+| `meter` | How far along, in parts: a count and a bar of segments | Setup (2), installments paid (27) |
+| `person` | Someone: a disc with their initials, name, email and a chip | Administrator added or removed (20), the school lead (38) |
+| `details` | Plain facts, two per row, in a soft card | What a visitor sent (37), the school lead (38) |
+| `quote` | Someone's own words in a soft card, opened by an orange quote mark | Reasons and messages |
+
+**No one-sided borders.** No box gets a border on one side only (no side bar on a card, no rule on top of a block). A
+line is drawn as its own empty cell: the dotted route, the ticket's tear line, a thin rule. The shared test refuses a
+one-sided border anywhere else.
 
 Nothing is a picture except the logo: every shape is a table cell. Outlook on Windows draws them with square corners
 and leaves out the hero's dots (a plain teal hero), which still reads well.

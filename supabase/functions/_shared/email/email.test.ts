@@ -47,6 +47,16 @@ test("every email uses only what the main email clients render", () => {
   }
 });
 
+test("no box has a border on one side only; a one-sided border only draws a line on an empty cell", () => {
+  for (const sample of samples) {
+    const { html } = sample.render("https://example.com/email");
+    for (const [tag] of html.matchAll(/<[a-z]+ [^>]*border-(?:left|right|top|bottom)[^>]*>/g)) {
+      const at = html.indexOf(tag);
+      assert.ok(tag.startsWith("<td ") && html.slice(at + tag.length).startsWith("&nbsp;</td>"), `${sample.name}: ${tag.slice(0, 120)}`);
+    }
+  }
+});
+
 test("every pattern draws the same grid, each with its own orange marks", () => {
   const seen = new Set<string>();
   for (const kind of PATTERN_KINDS) {

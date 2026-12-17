@@ -13,14 +13,16 @@ test("welcome: the six steps of Getting started, in order, with what is done", (
   assert.ok(en.text.includes("5 steps stand between today"));
   assert.ok(en.text.includes("1. Open a semester. Students subscribe for a semester, so open the current one first. Already done."));
   assert.ok(en.text.includes("6. Schedule a trip."));
-  assert.ok(en.text.includes("Set up: 1 of 6 done"));
+  assert.ok(en.text.includes("1 of 6 setup steps done. Next: set up billing."));
   // 23:30 UTC is the next day in Douala.
-  assert.ok(en.text.includes("First sign-in: 17 December 2026"));
+  assert.ok(en.text.includes("as an administrator of ICT University on 17 December 2026, with a@school.edu."));
+  assert.ok(!en.html.includes("Your ticket"));
   assert.ok(en.text.includes("Open BusIn: https://example.com/"));
 
   const fr = renderAdminWelcome({ ...base, locale: "fr", name: null, email: "a@school.edu", signedInAt: "2026-12-17T08:00:00Z" });
   assert.ok(fr.text.includes("Bienvenue sur BusIn, ICT University"));
   assert.ok(fr.text.includes("2. Configurer la facturation."));
+  assert.ok(fr.text.includes("0 étape sur 6 terminée. Prochaine étape : ouvrir un semestre."));
   assert.ok(renderAdminWelcome({ ...base, locale: "en", school: "<b>S</b>", email: "a@s.edu", signedInAt: "2026-12-17" }).html.includes("&lt;b&gt;S&lt;/b&gt;"));
   assert.throws(() => renderAdminWelcome({ ...base, locale: "en", email: "a@s.edu", signedInAt: "2026-12-17", done: ["semester", "billing", "stops", "buses", "staff", "trip"] }));
   assert.throws(() => renderAdminWelcome({ ...base, locale: "en", email: "a@s.edu", signedInAt: "2026-12-17", portalUrl: "http://example.com" }));
@@ -84,7 +86,9 @@ test("administrator added or removed: the story, the roles and the link to Peopl
   assert.ok(deleted.text.includes("a été supprimé le 17 décembre 2026, à sa demande"));
   assert.ok(deleted.text.includes("Maintenant: Compte supprimé"));
   assert.ok(deleted.text.includes("Quand: 17 décembre 2026 à 09:42"));
-  assert.ok(deleted.html.includes(">Retiré<"));
+  assert.ok(deleted.html.includes(">Compte supprimé<"), "the person card shows the new state");
+  assert.ok(deleted.html.includes(">PM<"), "the person's initials");
+  assert.ok(added.html.includes("Before: Staff. Changed by Beatrice Ndzi, 17 December 2026, 09:42."));
   assert.ok(renderAdminChanged({ ...c, person: { name: "<i>x</i>", email: "x@s.edu" }, change: { kind: "removed", how: "role" } }).html.includes("&lt;i&gt;x&lt;/i&gt;"));
 });
 

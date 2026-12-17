@@ -5,8 +5,8 @@
 //      with the account, so the job reads it first and sends this right after the erasure; nothing keeps the address
 //      for later. It is the last email BusIn sends to it.
 
-import { action, bullets, chapter, layout, pass, text } from "./layout.ts";
-import { type EmailLocale, formatDate, formatShortDate, type Part, plain, type Rendered } from "./theme.ts";
+import { action, bullets, calendar, chapter, layout, steps, text } from "./layout.ts";
+import { dateParts, type EmailLocale, formatDate, formatShortDate, type Part, plain, type Rendered } from "./theme.ts";
 
 type Role = "student" | "staff" | "admin";
 
@@ -37,11 +37,6 @@ export type AccountDeletedEmail = Common & { erasedAt: string | Date };
 const T = {
   en: {
     tag: "Account",
-    school: "School",
-    role: "Role",
-    roles: { student: "Student", staff: "Staff", admin: "Administrator" },
-    pass: "BusIn account",
-    from: "Asked",
     gone: {
       common: ["Your name, email address and phone number", "Your picture", "Your devices and notification settings", "Your requests and invitations"],
       student: ["Your student number and home area", "The receipt photos you sent"],
@@ -68,9 +63,12 @@ const T = {
         busin: (asked: string, due: string) => `On ${asked} you confirmed with BusIn, by email, that your account should be deleted. We erase it on ${due}, seven days later.`,
       },
       until: "Until then your account works as usual.",
-      ticket: "Your ticket",
+      day: "The day",
       badge: "Scheduled",
-      to: "Erased",
+      countdown: (days: number): Part[] =>
+        days <= 0 ? ["Erased ", { strong: "today" }] : days === 1 ? ["Erased ", { strong: "tomorrow" }] : ["Erased in ", { strong: `${days} days` }],
+      countdownText: (days: number) => (days <= 0 ? "Erased today" : days === 1 ? "Erased tomorrow" : `Erased in ${days} days`),
+      daySub: "You can cancel it from your profile before then.",
       willGo: "What will go",
       kept: "What the school keeps",
       change: "Changed your mind?",
@@ -98,9 +96,11 @@ const T = {
         busin: (asked: string, erased: string) =>
           `On ${asked} you confirmed with BusIn, by email, that your account should be deleted. The seven days to change your mind have passed, so we erased it on ${erased}.`,
       },
-      ticket: "Your ticket, closed",
-      badge: "Deleted",
-      to: "Erased",
+      steps: "From request to deletion",
+      stepAsked: "Asked",
+      stepWait: "Seven days",
+      stepWaitSub: "to change your mind",
+      stepGone: "Deleted",
       gone: "What is gone",
       kept: "What the school keeps",
       back: "Coming back",
@@ -113,11 +113,6 @@ const T = {
   },
   fr: {
     tag: "Compte",
-    school: "École",
-    role: "Rôle",
-    roles: { student: "Étudiant", staff: "Personnel", admin: "Administrateur" },
-    pass: "Compte BusIn",
-    from: "Demandé",
     gone: {
       common: ["Votre nom, votre adresse e-mail et votre numéro de téléphone", "Votre photo", "Vos appareils et vos réglages de notifications", "Vos demandes et invitations"],
       student: ["Votre matricule et votre quartier", "Les photos de reçus envoyées"],
@@ -145,9 +140,12 @@ const T = {
           `Le ${asked}, vous avez confirmé à BusIn, par e-mail, que votre compte devait être supprimé. Nous l'effaçons le ${due}, sept jours plus tard.`,
       },
       until: "D'ici là, votre compte fonctionne normalement.",
-      ticket: "Votre billet",
+      day: "Le jour J",
       badge: "Prévue",
-      to: "Effacé",
+      countdown: (days: number): Part[] =>
+        days <= 0 ? ["Effacé ", { strong: "aujourd'hui" }] : days === 1 ? ["Effacé ", { strong: "demain" }] : ["Effacé dans ", { strong: `${days} jours` }],
+      countdownText: (days: number) => (days <= 0 ? "Effacé aujourd'hui" : days === 1 ? "Effacé demain" : `Effacé dans ${days} jours`),
+      daySub: "Vous pouvez l'annuler depuis votre profil avant cette date.",
       willGo: "Ce qui sera effacé",
       kept: "Ce que l'école garde",
       change: "Vous changez d'avis ?",
@@ -176,9 +174,11 @@ const T = {
         busin: (asked: string, erased: string) =>
           `Le ${asked}, vous avez confirmé à BusIn, par e-mail, que votre compte devait être supprimé. Les sept jours pour changer d'avis sont passés : nous l'avons effacé le ${erased}.`,
       },
-      ticket: "Votre billet, clos",
-      badge: "Supprimé",
-      to: "Effacé",
+      steps: "De la demande à la suppression",
+      stepAsked: "Demandée",
+      stepWait: "Sept jours",
+      stepWaitSub: "pour changer d'avis",
+      stepGone: "Supprimé",
       gone: "Ce qui est effacé",
       kept: "Ce que l'école garde",
       back: "Pour revenir",
@@ -197,11 +197,7 @@ function lists(input: Common) {
   const t = T[input.locale];
   const gone = [...t.gone.common, ...(input.role === "student" ? t.gone.student : [])];
   const kept = t.kept[input.role];
-  const fields = [
-    { label: t.school, value: input.school },
-    { label: t.role, value: t.roles[input.role] },
-  ];
-  return { gone, kept, fields };
+  return { gone, kept };
 }
 
 /** 33: the deletion is asked and will run in seven days. */
@@ -211,7 +207,9 @@ export function renderDeletionRequested(input: DeletionRequestedEmail): Rendered
   const { school, role, locale, timeZone } = input;
   const asked = formatDate(input.requestedAt, locale, timeZone);
   const due = formatDate(input.dueAt, locale, timeZone);
-  const { gone, kept, fields } = lists(input);
+  const { gone, kept } = lists(input);
+  // Whole days from the request to the erasure (seven, unless BusIn scheduled it otherwise).
+  const days = Math.max(0, Math.round((new Date(input.dueAt).getTime() - new Date(input.requestedAt).getTime()) / 86_400_000));
   const happened = r.asked[input.askedBy](asked, due);
   const cancel = r.cancel[role](due);
   const url = role === "staff" ? null : input.cancelUrl ?? null;
@@ -224,18 +222,7 @@ export function renderDeletionRequested(input: DeletionRequestedEmail): Rendered
     hero: { tag: t.tag, headline: r.headline(due), lead: r.lead, pattern: "frame" },
     chapters: [
       chapter(r.happened, text(happened) + text(r.until, { last: true })),
-      chapter(
-        r.ticket,
-        pass({
-          title: t.pass,
-          badge: r.badge,
-          fromLabel: t.from,
-          from: formatShortDate(input.requestedAt, locale, timeZone),
-          toLabel: r.to,
-          to: formatShortDate(input.dueAt, locale, timeZone),
-          fields,
-        }),
-      ),
+      chapter(r.day, calendar({ ...dateParts(input.dueAt, locale, timeZone), title: r.countdown(days), sub: r.daySub, chip: { label: r.badge } })),
       chapter(r.willGo, bullets(gone)),
       chapter(r.kept, text(t.keptLead(school)) + bullets(kept) + gap + text(t.keptEnd, { last: true })),
       chapter(r.change, text(cancel, { size: 17, last: !url }) + (url ? action(r.action, url, r.fallback) : ""), true),
@@ -251,6 +238,9 @@ export function renderDeletionRequested(input: DeletionRequestedEmail): Rendered
     r.happened,
     happened,
     r.until,
+    "",
+    r.day,
+    `${r.countdownText(days)}: ${due}.`,
     "",
     r.willGo,
     ...gone.map((g) => `- ${g}`),
@@ -280,7 +270,7 @@ export function renderAccountDeleted(input: AccountDeletedEmail): Rendered {
   const { school, locale, timeZone } = input;
   const asked = formatDate(input.requestedAt, locale, timeZone);
   const erased = formatDate(input.erasedAt, locale, timeZone);
-  const { gone, kept, fields } = lists(input);
+  const { gone, kept } = lists(input);
   const happened = d.asked[input.askedBy](asked, erased);
 
   const html = layout({
@@ -292,17 +282,12 @@ export function renderAccountDeleted(input: AccountDeletedEmail): Rendered {
     chapters: [
       chapter(d.happened, text(happened, { last: true })),
       chapter(
-        d.ticket,
-        pass({
-          title: t.pass,
-          badge: d.badge,
-          fromLabel: t.from,
-          from: formatShortDate(input.requestedAt, locale, timeZone),
-          toLabel: d.to,
-          to: formatShortDate(input.erasedAt, locale, timeZone),
-          fields,
-          voided: true,
-        }),
+        d.steps,
+        steps([
+          { label: d.stepAsked, sub: formatShortDate(input.requestedAt, locale, timeZone), state: "done" },
+          { label: d.stepWait, sub: d.stepWaitSub, state: "done" },
+          { label: d.stepGone, sub: formatShortDate(input.erasedAt, locale, timeZone), state: "end" },
+        ]),
       ),
       chapter(d.gone, bullets(gone)),
       chapter(d.kept, text(t.keptLead(school)) + bullets(kept) + gap + text(t.keptEndDone, { last: true })),

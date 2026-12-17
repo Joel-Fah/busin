@@ -6,8 +6,8 @@
 //      under Profile, then Legal (the student web app at /app/legal too). No one accepts them in BusIn today.
 // Neither has a trigger yet: nothing records when a version is published. The sender passes the version and its dates.
 
-import { action, bullets, chapter, layout, pass, text } from "./layout.ts";
-import { type EmailLocale, formatDate, formatShortDate, type Rendered } from "./theme.ts";
+import { action, bullets, calendar, chapter, layout, text } from "./layout.ts";
+import { dateParts, type EmailLocale, formatDate, type Rendered } from "./theme.ts";
 
 const BRAND = { en: "BusIn, campus bus subscriptions and tracking.", fr: "BusIn, abonnements et suivi des bus de campus." } as const;
 
@@ -41,13 +41,14 @@ const S = {
     intro: "BusIn published a new version of the terms for schools: what your school agrees to by using BusIn.",
     changesLead: "In short:",
     noChanges: "The school profile shows the full text, section by section.",
-    ticket: "The new version",
-    pass: "Terms for schools",
+    day: "When it applies",
     badge: "New",
+    dayTitle: "In force from this day",
+    daySub: (version: string, accepted: string | null, on: string | null) =>
+      accepted ? `Version ${version}. Your school accepted version ${accepted} on ${on}.` : `Version ${version}. Your school has not accepted a version yet.`,
     from: "Accepted on",
     to: "Applies from",
     none: "None",
-    school: "School",
     acceptedVersion: "Version accepted",
     newVersion: "New version",
     meanwhile: "Until then",
@@ -73,13 +74,14 @@ const S = {
     intro: "BusIn a publié une nouvelle version des conditions pour les écoles : ce que votre école accepte en utilisant BusIn.",
     changesLead: "En bref :",
     noChanges: "Le profil de l'école montre le texte complet, section par section.",
-    ticket: "La nouvelle version",
-    pass: "Conditions pour les écoles",
+    day: "Quand elle s'applique",
     badge: "Nouvelle",
+    dayTitle: "En vigueur dès ce jour",
+    daySub: (version: string, accepted: string | null, on: string | null) =>
+      accepted ? `Version ${version}. Votre école a accepté la version ${accepted} le ${on}.` : `Version ${version}. Votre école n'a encore accepté aucune version.`,
     from: "Acceptée le",
     to: "Dès le",
     none: "Aucune",
-    school: "École",
     acceptedVersion: "Version acceptée",
     newVersion: "Nouvelle version",
     meanwhile: "D'ici là",
@@ -105,15 +107,12 @@ export function renderSchoolTermsChanged(input: SchoolTermsEmail): Rendered {
   const applies = formatDate(input.effectiveOn, locale, timeZone);
   const subject = t.subject(school);
   const preheader = t.preheader(version);
-  // Versions go in the fields: a version such as 2027-02-01 is one long word, too wide for the big From and To.
   const fields = [
-    { label: t.school, value: school, wide: true },
     { label: t.acceptedVersion, value: input.accepted?.version ?? t.none },
     { label: t.newVersion, value: version },
   ];
-  const from = input.accepted ? formatShortDate(input.accepted.on, locale, timeZone) : t.none;
-  const to = formatShortDate(input.effectiveOn, locale, timeZone);
-  const meanwhile = `${t.keep} ${t.appliesText(applies)}`;
+  const acceptedOn = input.accepted ? formatDate(input.accepted.on, locale, timeZone) : null;
+  const daySub = t.daySub(version, input.accepted?.version ?? null, acceptedOn);
 
   const html = layout({
     locale,
@@ -123,8 +122,8 @@ export function renderSchoolTermsChanged(input: SchoolTermsEmail): Rendered {
     hero: { tag: t.tag, headline: t.headline, lead: t.lead(version, school), pattern: "pulse" },
     chapters: [
       chapter(t.what, text(t.intro) + (changes.length ? text(t.changesLead, { last: false }) + bullets(changes) : text(t.noChanges, { last: true }))),
-      chapter(t.ticket, pass({ title: t.pass, badge: t.badge, fromLabel: t.from, from, toLabel: t.to, to, fields })),
-      chapter(t.meanwhile, text(meanwhile, { last: true })),
+      chapter(t.day, calendar({ ...dateParts(input.effectiveOn, locale, timeZone), title: t.dayTitle, sub: daySub, chip: { label: t.badge } })),
+      chapter(t.meanwhile, text(t.keep, { last: true })),
       chapter(t.arrival, text(t.arrive, { size: 17 }) + action(t.action, input.url, t.fallback), true),
     ],
     notes: t.note,
@@ -139,13 +138,13 @@ export function renderSchoolTermsChanged(input: SchoolTermsEmail): Rendered {
     t.intro,
     ...(changes.length ? [t.changesLead, ...changes.map((c) => `- ${c}`)] : [t.noChanges]),
     "",
-    t.ticket,
+    t.day,
+    t.appliesText(applies),
     ...fields.map((f) => `${f.label}: ${f.value}`),
     `${t.from}: ${input.accepted ? formatDate(input.accepted.on, locale, timeZone) : t.none}`,
-    `${t.to}: ${applies}`,
     "",
     t.meanwhile,
-    meanwhile,
+    t.keep,
     "",
     t.arrival,
     t.arrive,
@@ -192,8 +191,10 @@ const L = {
     headline: (day: string) => `What changes on ${day}`,
     lead: (docs: string, plural: boolean) => `Our ${docs} ${plural ? "have" : "has"} a new version. Here is what it means for you, in short.`,
     what: "In short",
-    ticket: "The new version",
+    day: "When it applies",
     badge: "New",
+    dayTitle: "In force from this day",
+    daySub: (docs: string, published: string, _plural: boolean) => `${docs}, published on ${published}.`,
     from: "Published",
     to: "Applies",
     documents: "Documents",
@@ -220,8 +221,10 @@ const L = {
     headline: (day: string) => `Ce qui change le ${day}`,
     lead: (docs: string, plural: boolean) => `${docs.charAt(0).toUpperCase()}${docs.slice(1)} ${plural ? "ont" : "a"} une nouvelle version. Voici ce qu'elle change pour vous, en bref.`,
     what: "En bref",
-    ticket: "La nouvelle version",
+    day: "Quand elle s'applique",
     badge: "Nouvelle",
+    dayTitle: "En vigueur dès ce jour",
+    daySub: (docs: string, published: string, plural: boolean) => `${docs}, ${plural ? "publiées" : "publiée"} le ${published}.`,
     from: "Publiée",
     to: "S'applique",
     documents: "Documents",
@@ -272,6 +275,8 @@ export function renderLegalChanged(input: LegalChangedEmail): Rendered {
   const headline = t.headline(applies);
   const lead = t.lead(docsHeadline, plural);
   const url = input.readUrl ?? null;
+  // "Terms of use and privacy policy": capital only at the start.
+  const docTitles = kinds.map((k, i) => (i === 0 ? t.titles[k] : t.titles[k].charAt(0).toLowerCase() + t.titles[k].slice(1))).join(locale === "fr" ? " et " : " and ");
   const fields = [
     { label: t.documents, value: kinds.map((k) => t.titles[k]).join(", "), wide: true },
     { label: t.appliesTo, value: school, wide: true },
@@ -286,15 +291,12 @@ export function renderLegalChanged(input: LegalChangedEmail): Rendered {
     chapters: [
       chapter(t.what, bullets(changes)),
       chapter(
-        t.ticket,
-        pass({
-          title: t.tag,
-          badge: t.badge,
-          fromLabel: t.from,
-          from: formatShortDate(input.updatedOn, locale, timeZone),
-          toLabel: t.to,
-          to: formatShortDate(input.effectiveOn, locale, timeZone),
-          fields,
+        t.day,
+        calendar({
+          ...dateParts(input.effectiveOn, locale, timeZone),
+          title: t.dayTitle,
+          sub: t.daySub(docTitles, formatDate(input.updatedOn, locale, timeZone), plural),
+          chip: { label: t.badge },
         }),
       ),
       chapter(t.read, text(t.where[role], { size: 17, last: !url }) + (url ? action(t.action, url, t.fallback) : ""), true),
@@ -310,7 +312,7 @@ export function renderLegalChanged(input: LegalChangedEmail): Rendered {
     t.what,
     ...changes.map((c) => `- ${c}`),
     "",
-    t.ticket,
+    t.day,
     `${t.from}: ${formatDate(input.updatedOn, locale, timeZone)}`,
     `${t.to}: ${applies}`,
     ...fields.map((f) => `${f.label}: ${f.value}`),

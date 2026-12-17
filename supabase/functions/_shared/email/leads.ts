@@ -6,9 +6,11 @@
 //   38 "A school is interested": to BusIn's team (platform admins, ADR 0027) for a 'school' request, with what the visitor
 //      typed (name, school, email, language, message), all escaped, and the link to Leads in the console. Rise pattern.
 
-import { action, chapter, layout, pass, quote, text, wayThere } from "./layout.ts";
+import { action, chapter, details, layout, person, quote, steps, type Step, text } from "./layout.ts";
 import { formatDateTime, portalLink } from "./admin.ts";
-import { esc, type EmailLocale, FONT, LIGHT, type Part, plain, type Rendered } from "./theme.ts";
+import { type EmailLocale, type Part, plain, type Rendered } from "./theme.ts";
+
+const gap = `<div style="height:12px;line-height:12px;font-size:0;">&nbsp;</div>`;
 
 const BRAND = { en: "BusIn, campus bus subscriptions and tracking.", fr: "BusIn, abonnements et suivi des bus de campus." } as const;
 
@@ -40,12 +42,11 @@ const V = {
   en: {
     tag: "Request",
     ticket: "What you sent",
-    pass: "Request",
-    from: "From",
-    to: "To",
+    nameLabel: "Name",
     replyTo: "Reply to",
     received: "Received",
-    next: "What happens next",
+    next: "Where it stands",
+    today: "Today",
     arrival: "Arrival",
     fallback: "Button not working? Open",
     school: {
@@ -53,28 +54,29 @@ const V = {
       preheader: "We will get back to you to set your school up.",
       headline: (first: string | null) => (first ? `Thank you, ${first}. Your request is in` : "Your request is in"),
       lead: "We will get back to you to set your school up.",
-      badge: "School",
       schoolLabel: "School",
-      steps: [
-        ["We read your request and write back to this address."],
-        ["We set your school up on BusIn and invite its first administrator by email."],
-        ["That administrator signs in with Google and sets up the semester, billing, stops, buses and staff."],
-      ] as Part[][],
-      arrive: "Then your students subscribe from their phones, and staff scan them as they board.",
+      track: [
+        { label: "Received", state: "done" },
+        { label: "We write back", sub: "To this address", state: "now" },
+        { label: "School set up", sub: "Admin invited", state: "next" },
+        { label: "First boarding", state: "next" },
+      ] as Step[],
+      arrive:
+        "Once your school is set up, its administrator signs in with Google and prepares the semester, billing, stops, buses and staff. Then your students subscribe from their phones, and staff scan them as they board.",
     },
     notify: {
       subject: "We will tell you when the BusIn app is out",
       preheader: "We will write once, when the app is ready.",
       headline: "You are on the list",
       lead: "We will write once, when the app is ready.",
-      badge: "Notify me",
-      you: "You",
       ask: "You asked",
       askValue: "An email when the app is out",
-      steps: [
-        ["When the app is ready, we write to this address, once."],
-        ["You install it and sign in with your school Google account."],
-      ] as Part[][],
+      track: [
+        { label: "On the list", state: "done" },
+        { label: "The app is ready", state: "now" },
+        { label: "One email", sub: "To this address", state: "next" },
+        { label: "You sign in", sub: "With Google", state: "next" },
+      ] as Step[],
       arrive: "BusIn works once your school is on it. If it is not yet, you can ask it to join from the website.",
       action: "Invite your school",
     },
@@ -87,12 +89,11 @@ const V = {
   fr: {
     tag: "Demande",
     ticket: "Ce que vous avez envoyé",
-    pass: "Demande",
-    from: "De",
-    to: "Vers",
+    nameLabel: "Nom",
     replyTo: "Réponse à",
     received: "Reçue le",
-    next: "La suite",
+    next: "Où en est votre demande",
+    today: "Aujourd'hui",
     arrival: "Arrivée",
     fallback: "Le bouton ne marche pas ? Ouvrez",
     school: {
@@ -100,28 +101,29 @@ const V = {
       preheader: "Nous revenons vers vous pour installer votre école.",
       headline: (first: string | null) => (first ? `Merci, ${first}. Votre demande est arrivée` : "Votre demande est arrivée"),
       lead: "Nous revenons vers vous pour installer votre école.",
-      badge: "École",
       schoolLabel: "École",
-      steps: [
-        ["Nous lisons votre demande et répondons à cette adresse."],
-        ["Nous installons votre école sur BusIn et invitons son premier administrateur par e-mail."],
-        ["Cet administrateur se connecte avec Google et configure le semestre, la facturation, les arrêts, les bus et le personnel."],
-      ] as Part[][],
-      arrive: "Ensuite, vos étudiants s'abonnent depuis leur téléphone, et le personnel les scanne à la montée.",
+      track: [
+        { label: "Reçue", state: "done" },
+        { label: "Notre réponse", sub: "À cette adresse", state: "now" },
+        { label: "École installée", sub: "Admin invité", state: "next" },
+        { label: "Première montée", state: "next" },
+      ] as Step[],
+      arrive:
+        "Une fois votre école installée, son administrateur se connecte avec Google et configure le semestre, la facturation, les arrêts, les bus et le personnel. Ensuite, vos étudiants s'abonnent depuis leur téléphone, et le personnel les scanne à la montée.",
     },
     notify: {
       subject: "Nous vous préviendrons à la sortie de l'application BusIn",
       preheader: "Nous écrirons une fois, quand l'application sera prête.",
       headline: "Vous êtes sur la liste",
       lead: "Nous écrirons une fois, quand l'application sera prête.",
-      badge: "Prévenez-moi",
-      you: "Vous",
       ask: "Votre demande",
       askValue: "Un e-mail à la sortie de l'application",
-      steps: [
-        ["Quand l'application est prête, nous écrivons à cette adresse, une fois."],
-        ["Vous l'installez et vous vous connectez avec le compte Google de votre école."],
-      ] as Part[][],
+      track: [
+        { label: "Sur la liste", state: "done" },
+        { label: "L'application prête", state: "now" },
+        { label: "Un seul e-mail", sub: "À cette adresse", state: "next" },
+        { label: "Vous vous connectez", sub: "Avec Google", state: "next" },
+      ] as Step[],
       arrive: "BusIn fonctionne dès que votre école l'utilise. Si ce n'est pas encore le cas, vous pouvez l'inviter depuis le site.",
       action: "Inviter votre école",
     },
@@ -139,6 +141,9 @@ export function renderLeadReceived(input: LeadReceivedEmail): Rendered {
   const { locale, timeZone, email } = input;
   const received = formatDateTime(input.receivedAt, locale, timeZone);
   const name = input.name?.trim() || null;
+  // The email goes out as the request arrives, so the first stop is today.
+  const track = (list: readonly Step[]): Step[] => list.map((s, i) => (i === 0 ? { ...s, sub: t.today } : s));
+  const trackText = (list: readonly Step[]) => list.map((s, i) => `${i + 1}. ${s.label}${i === 0 ? ` (${t.today})` : s.sub ? ` (${s.sub})` : ""}`);
 
   if (input.kind === "school") {
     const k = t.school;
@@ -146,6 +151,7 @@ export function renderLeadReceived(input: LeadReceivedEmail): Rendered {
     if (!name || !organisation) throw new Error("a school request has a name and a school");
     const first = clip(name.split(/\s+/)[0], 24);
     const fields = [
+      { label: t.nameLabel, value: clip(name, 40), wide: true },
       { label: k.schoolLabel, value: organisation, wide: true },
       { label: t.replyTo, value: email, wide: true },
       { label: t.received, value: received, wide: true },
@@ -157,8 +163,8 @@ export function renderLeadReceived(input: LeadReceivedEmail): Rendered {
       assetBase: input.assetBase,
       hero: { tag: t.tag, headline: k.headline(first), lead: k.lead, pattern: "route" },
       chapters: [
-        chapter(t.ticket, pass({ title: t.pass, badge: k.badge, fromLabel: t.from, from: clip(name, 40), toLabel: t.to, to: "BusIn", fields })),
-        chapter(t.next, wayThere(k.steps)),
+        chapter(t.ticket, details(fields)),
+        chapter(t.next, steps(track(k.track))),
         chapter(t.arrival, text(k.arrive, { size: 17, last: true }), true),
       ],
       notes: t.note,
@@ -169,11 +175,10 @@ export function renderLeadReceived(input: LeadReceivedEmail): Rendered {
       k.lead,
       "",
       t.ticket,
-      `${t.from}: ${name}`,
       ...fields.map((f) => `${f.label}: ${f.value}`),
       "",
       t.next,
-      ...k.steps.map((s, i) => `${i + 1}. ${plain(s)}`),
+      ...trackText(k.track),
       "",
       t.arrival,
       k.arrive,
@@ -189,6 +194,7 @@ export function renderLeadReceived(input: LeadReceivedEmail): Rendered {
   const k = t.notify;
   const site = input.siteUrl ?? null;
   const fields = [
+    ...(name ? [{ label: t.nameLabel, value: clip(name, 40), wide: true }] : []),
     { label: k.ask, value: k.askValue, wide: true },
     { label: t.replyTo, value: email, wide: true },
     { label: t.received, value: received, wide: true },
@@ -200,8 +206,8 @@ export function renderLeadReceived(input: LeadReceivedEmail): Rendered {
     assetBase: input.assetBase,
     hero: { tag: t.tag, headline: k.headline, lead: k.lead, pattern: "route" },
     chapters: [
-      chapter(t.ticket, pass({ title: t.pass, badge: k.badge, fromLabel: t.from, from: name ? clip(name, 40) : k.you, toLabel: t.to, to: "BusIn", fields })),
-      chapter(t.next, wayThere(k.steps)),
+      chapter(t.ticket, details(fields)),
+      chapter(t.next, steps(track(k.track))),
       chapter(t.arrival, text(k.arrive, { size: 17, last: !site }) + (site ? action(k.action, site, t.fallback) : ""), true),
     ],
     notes: t.note,
@@ -215,7 +221,7 @@ export function renderLeadReceived(input: LeadReceivedEmail): Rendered {
     ...fields.map((f) => `${f.label}: ${f.value}`),
     "",
     t.next,
-    ...k.steps.map((s, i) => `${i + 1}. ${plain(s)}`),
+    ...trackText(k.track),
     "",
     t.arrival,
     k.arrive,
@@ -256,9 +262,7 @@ const B = {
     headline: (org: string) => `${org} is interested in BusIn`,
     lead: "A school filled in the form on the website.",
     ticket: "Who wrote",
-    pass: "School lead",
-    badge: "New",
-    from: "From",
+    chip: "New lead",
     to: "School",
     email: "Email",
     language: "Language",
@@ -280,9 +284,7 @@ const B = {
     headline: (org: string) => `${org} s'intéresse à BusIn`,
     lead: "Une école a rempli le formulaire du site.",
     ticket: "Qui a écrit",
-    pass: "Contact école",
-    badge: "Nouveau",
-    from: "De",
+    chip: "Nouveau contact",
     to: "École",
     email: "E-mail",
     language: "Langue",
@@ -313,7 +315,7 @@ export function renderSchoolLead(input: SchoolLeadEmail): Rendered {
   const preheader = t.preheader(clip(name, 40), clip(organisation, 60));
   const headline = t.headline(clip(organisation, 70));
   const fields = [
-    { label: t.email, value: input.email, wide: true },
+    { label: t.to, value: organisation, wide: true },
     { label: t.language, value: lang },
     { label: t.received, value: formatDateTime(input.receivedAt, locale, timeZone) },
   ];
@@ -326,7 +328,7 @@ export function renderSchoolLead(input: SchoolLeadEmail): Rendered {
     assetBase: input.assetBase,
     hero: { tag: t.tag, headline, lead: t.lead, pattern: "rise" },
     chapters: [
-      chapter(t.ticket, pass({ title: t.pass, badge: t.badge, fromLabel: t.from, from: clip(name, 40), toLabel: t.to, to: clip(organisation, 40), fields })),
+      chapter(t.ticket, person({ name: clip(name, 40), email: input.email, chip: t.chip }) + gap + details(fields)),
       chapter(t.said, message ? quote(message) : text(t.noMessage, { muted: true, last: true })),
       chapter(t.arrival, text(arrive, { size: 17 }) + action(t.action, url, t.fallback), true),
     ],
@@ -339,8 +341,8 @@ export function renderSchoolLead(input: SchoolLeadEmail): Rendered {
     t.lead,
     "",
     t.ticket,
-    `${t.from}: ${name}`,
-    `${t.to}: ${organisation}`,
+    name,
+    `${t.email}: ${input.email}`,
     ...fields.map((f) => `${f.label}: ${f.value}`),
     "",
     t.said,

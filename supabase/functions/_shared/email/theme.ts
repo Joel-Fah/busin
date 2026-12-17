@@ -79,3 +79,15 @@ export function formatShortDate(value: string | Date, locale: EmailLocale, timeZ
   if (Number.isNaN(date.getTime())) throw new Error("invalid date");
   return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", timeZone }).format(date);
 }
+
+/** A date split for a calendar tile: month (short), day of the month and weekday, in the school's time zone. */
+export function dateParts(value: string | Date, locale: EmailLocale, timeZone: string): { month: string; day: string; weekday: string } {
+  // A date without a time (2027-01-16) is that calendar day wherever the school is.
+  const dateOnly = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = dateOnly ? new Date(`${value}T12:00:00Z`) : typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) throw new Error("invalid date");
+  const tz = dateOnly ? "UTC" : timeZone;
+  const lang = locale === "fr" ? "fr-FR" : "en-GB";
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...o, timeZone: tz }).format(date);
+  return { month: part({ month: "short" }).replace(/\.$/, ""), day: part({ day: "numeric" }), weekday: part({ weekday: "long" }) };
+}

@@ -24,6 +24,8 @@ test("welcome: the name, the address, the price when set, and the way to subscri
   assert.ok(en.text.includes("Member since: 17 December 2026"));
   assert.ok(en.text.includes("Subscribe: https://example.com/app/subscription"));
   assert.ok(en.html.includes("amina@example.com"));
+  assert.ok(en.html.includes(">Opened 17 Dec<"), "the road starts at the account");
+  assert.ok(en.html.includes(">30,000 XAF a semester<"));
 
   const plain = renderStudentWelcome({ ...input, firstName: null });
   assert.equal(plain.subject, "Welcome to BusIn");
@@ -57,12 +59,15 @@ test("approved: the period, the days as written, the stop, how they pay", () => 
   assert.throws(() => renderSubscriptionApproved({ ...input, endsOn: "15/01/2027" }));
 });
 
-test("rejected: the reason quoted and escaped, a voided ticket, the way to send it again", () => {
+test("rejected: the reason quoted and escaped, where the request stands, the way to send it again", () => {
   const input = { ...base, ...fall, sentAt: "2026-12-14T18:20:00Z", decidedAt: "2026-12-15T08:05:00Z", reason: "Blurred <b>receipt</b>, send it again.", againUrl: "https://example.com/app/subscription" };
   const en = renderSubscriptionRejected(input);
   assert.equal(en.subject, "Your bus subscription for Fall 2026 was not approved");
   assert.ok(en.html.includes("Blurred &lt;b&gt;receipt&lt;/b&gt;"));
-  assert.ok(en.html.includes(">Rejected<"));
+  assert.ok(en.html.includes(">Not approved<"));
+  assert.ok(!en.html.includes("Your ticket"), "no ticket: nothing to board with");
+  assert.ok(en.text.includes("- Request sent, 14 Dec"));
+  assert.ok(en.text.includes("- Send again, Until 15 Jan"));
   assert.ok(en.text.includes("You can send it again until 15 January 2027"));
   assert.ok(en.text.includes("Request again: https://example.com/app/subscription"));
   assert.throws(() => renderSubscriptionRejected({ ...input, reason: "  " }));
@@ -105,6 +110,10 @@ test("ending: a month with a next one gets a button; a semester's end does not",
   assert.ok(semester.text.includes("From 16 January 2027"));
   assert.ok(semester.text.includes("When ICT University opens the next semester"));
   assert.ok(!semester.html.includes('class="btn"'), "nothing to do yet: no button");
+  assert.ok(semester.html.includes(">Your last day on the bus<"), "no count without daysLeft");
+  assert.ok(semester.html.includes(">Jan<") && semester.html.includes(">15<"), "the calendar leaf shows the last day");
+  const soon = renderSubscriptionEnding({ ...base, ...fall, daysLeft: 7 });
+  assert.ok(soon.html.includes("7 days") && soon.text.includes("15 January 2027: Your pass ends in 7 days"));
 
   // A month with no next month in the semester reads like a semester's end.
   const lastMonth = renderSubscriptionEnding({ ...base, ...december, nextMonth: null, actionUrl: "https://example.com/app/subscription" });

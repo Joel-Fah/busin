@@ -91,10 +91,10 @@ export const samples: Sample[] = (["en", "fr"] as const).flatMap((locale) => [
   },
   {
     name: `subscription-ending-semester-${locale}`,
-    render: (assetBase: string) => renderSubscriptionEnding({ ...common, ...fall, locale, assetBase }),
+    render: (assetBase: string) => renderSubscriptionEnding({ ...common, ...fall, locale, assetBase, daysLeft: 7 }),
   },
   {
     name: `subscription-ending-month-${locale}`,
-    render: (assetBase: string) => renderSubscriptionEnding({ ...common, ...december, locale, assetBase, nextMonth: "2027-01-01", actionUrl: `${app}/subscription` }),
+    render: (assetBase: string) => renderSubscriptionEnding({ ...common, ...december, locale, assetBase, daysLeft: 4, nextMonth: "2027-01-01", actionUrl: `${app}/subscription` }),
   },
 ]);

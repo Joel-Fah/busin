@@ -9,7 +9,7 @@
 //
 // The figures block (big number, label, optional link; two per row) lives here and is used by 17 and 18.
 
-import { action, bullets, chapter, layout, pass, text, wayThere } from "./layout.ts";
+import { action, bullets, chapter, layout, meter, person, text, wayThere } from "./layout.ts";
 import { esc, type EmailLocale, FONT, formatDate, LIGHT, type Part, plain, type Rendered, safeUrl } from "./theme.ts";
 
 // ---------------------------------------------------------------- shared helpers
@@ -103,18 +103,10 @@ const W = {
     headline: (first: string | null, school: string) => (first ? `Welcome aboard, ${first}` : `Welcome to BusIn, ${school}`),
     lead: (left: number) => (left === 1 ? "One step stands between today and the first boarding." : `${left} steps stand between today and the first boarding. Here they are, in order.`),
     start: "Where it starts",
-    intro: (school: string): Part[] => ["You signed in to BusIn as an administrator of ", { strong: school }, "."],
+    intro: (school: string, day: string, email: string): Part[] => ["You signed in to BusIn as an administrator of ", { strong: school }, ` on ${day}, with ${email}.`],
     what: "From the portal you approve subscriptions, plan the stops and buses, and manage the staff.",
-    ticket: "Your ticket",
-    pass: "BusIn portal",
-    badge: "Administrator",
-    from: "From",
-    you: "You",
-    to: "To",
-    signedInAs: "Signed in as",
-    since: "First sign-in",
-    progress: "Set up",
-    progressValue: (done: number) => `${done} of 6 done`,
+    progress: (done: number): Part[] => [{ strong: `${done} of 6` }, " setup steps done"],
+    nextStep: (title: string) => `Next: ${title.toLowerCase()}.`,
     route: "The route",
     steps: {
       semester: { title: "Open a semester", body: "Students subscribe for a semester, so open the current one first." },
@@ -143,18 +135,14 @@ const W = {
     lead: (left: number) =>
       left === 1 ? "Une seule étape vous sépare de la première montée à bord." : `${left} étapes vous séparent de la première montée à bord. Les voici, dans l'ordre.`,
     start: "Le départ",
-    intro: (school: string): Part[] => ["Vous avez ouvert BusIn pour la première fois en tant qu'administrateur de ", { strong: school }, "."],
+    intro: (school: string, day: string, email: string): Part[] => [
+      `Vous avez ouvert BusIn pour la première fois le ${day}, avec ${email}, en tant qu'administrateur de `,
+      { strong: school },
+      ".",
+    ],
     what: "Depuis le portail, vous validez les abonnements, organisez les arrêts et les bus, et gérez le personnel.",
-    ticket: "Votre billet",
-    pass: "Portail BusIn",
-    badge: "Administrateur",
-    from: "De",
-    you: "Vous",
-    to: "Vers",
-    signedInAs: "Connexion avec",
-    since: "Première connexion",
-    progress: "Configuration",
-    progressValue: (done: number) => `${done} sur 6 terminées`,
+    progress: (done: number): Part[] => [{ strong: `${done} étape${done > 1 ? "s" : ""} sur 6` }, ` terminée${done > 1 ? "s" : ""}`],
+    nextStep: (title: string) => `Prochaine étape : ${title.charAt(0).toLowerCase()}${title.slice(1)}.`,
     route: "Le trajet",
     steps: {
       semester: { title: "Ouvrir un semestre", body: "Les étudiants s'abonnent pour un semestre : ouvrez d'abord le semestre en cours." },
@@ -192,11 +180,9 @@ export function renderAdminWelcome(input: AdminWelcomeEmail): Rendered {
   const url = portalLink(input.portalUrl, "/");
   const subject = t.subject(school);
   const headline = t.headline(first, school);
-  const fields = [
-    { label: t.signedInAs, value: input.email, wide: true },
-    { label: t.since, value: formatDate(input.signedInAt, locale, timeZone), nowrap: true },
-    { label: t.progress, value: t.progressValue(done.size) },
-  ];
+  const intro = t.intro(school, formatDate(input.signedInAt, locale, timeZone), input.email);
+  const nextKey = SETUP.find((k) => !done.has(k))!;
+  const progress = meter({ done: done.size, total: SETUP.length, title: t.progress(done.size), sub: t.nextStep(t.steps[nextKey].title) });
 
   const html = layout({
     locale,
@@ -205,9 +191,8 @@ export function renderAdminWelcome(input: AdminWelcomeEmail): Rendered {
     assetBase: input.assetBase,
     hero: { tag: t.tag, headline, lead: t.lead(left), pattern: "route" },
     chapters: [
-      chapter(t.start, text(t.intro(school)) + text(t.what, { last: true })),
-      chapter(t.ticket, pass({ title: t.pass, badge: t.badge, fromLabel: t.from, from: t.you, toLabel: t.to, to: school, fields })),
-      chapter(t.route, wayThere(steps)),
+      chapter(t.start, text(intro) + text(t.what, { last: true })),
+      chapter(t.route, progress + gap + wayThere(steps)),
       chapter(t.arrival, text(t.arrive, { size: 17 }) + action(t.action, url, t.fallback), true),
     ],
     notes: t.note,
@@ -219,13 +204,11 @@ export function renderAdminWelcome(input: AdminWelcomeEmail): Rendered {
     t.lead(left),
     "",
     t.start,
-    plain(t.intro(school)),
+    plain(intro),
     t.what,
     "",
-    t.ticket,
-    ...fields.map((f) => `${f.label}: ${f.value}`),
-    "",
     t.route,
+    `${plain(t.progress(done.size))}. ${t.nextStep(t.steps[nextKey].title)}`,
     ...steps.map((s, i) => `${i + 1}. ${plain(s)}`),
     "",
     t.arrival,
@@ -616,14 +599,12 @@ const A = {
       suspended: (p: string, by: string | null, _s: string, when: string): Part[] => [{ strong: by ?? "An administrator" }, " suspended the account of ", { strong: p }, ` on ${when}. It can no longer sign in.`],
       deleted: (p: string, _by: string | null, _s: string, when: string): Part[] => ["The account of ", { strong: p }, ` was deleted on ${when}, as they asked.`],
     },
-    ticket: "The access",
-    pass: "Administrator access",
-    badge: { added: "Added", removed: "Removed" },
+    who: "The person",
+    changedBy: (by: string, when: string) => `Changed by ${by}, ${when}`,
+    deletedOn: (when: string) => `Deleted at their request, ${when}`,
     before: "Before",
     now: "Now",
     roles: { invited: "Invited", staff: "Staff", admin: "Administrator", suspended: "Suspended", deleted: "Deleted account" },
-    person: "Person",
-    school: "School",
     email: "Email",
     by: "Changed by",
     when: "When",
@@ -663,14 +644,12 @@ const A = {
       suspended: (p: string, by: string | null, _s: string, when: string): Part[] => [{ strong: by ?? "Un administrateur" }, " a suspendu le compte de ", { strong: p }, ` le ${when}. Il ne peut plus se connecter.`],
       deleted: (p: string, _by: string | null, _s: string, when: string): Part[] => ["Le compte de ", { strong: p }, ` a été supprimé le ${when}, à sa demande.`],
     },
-    ticket: "L'accès",
-    pass: "Accès administrateur",
-    badge: { added: "Ajouté", removed: "Retiré" },
+    who: "La personne",
+    changedBy: (by: string, when: string) => `Modifié par ${by}, le ${when}`,
+    deletedOn: (when: string) => `Supprimé à sa demande, le ${when}`,
     before: "Avant",
     now: "Maintenant",
     roles: { invited: "Invitation", staff: "Personnel", admin: "Administrateur", suspended: "Suspendu", deleted: "Compte supprimé" },
-    person: "Personne",
-    school: "École",
     email: "E-mail",
     by: "Modifié par",
     when: "Quand",
@@ -713,7 +692,14 @@ export function renderAdminChanged(input: AdminChangedEmail): Rendered {
   const subject = t.subject[change.kind](name, school);
   const preheader = t.preheader(school);
   const url = portalLink(input.portalUrl, "/people?role=admin");
-  // Roles go in the fields: a long single word (Administrator, Administrateur) does not fit the big From and To.
+  // The person card shows the new role (orange when added, grey when removed); the plain text spells out the rest.
+  const card = person({
+    name,
+    email: input.person.email,
+    chip: to,
+    tone: change.kind === "added" ? "go" : "off",
+    sub: `${t.before}: ${from}. ${change.kind === "removed" && change.how === "deleted" ? t.deletedOn(when) : t.changedBy(changedBy, when)}.`,
+  });
   const fields = [
     { label: t.before, value: from },
     { label: t.now, value: to },
@@ -731,7 +717,7 @@ export function renderAdminChanged(input: AdminChangedEmail): Rendered {
     hero: { tag: t.tag, headline: t.headline[change.kind], lead: t.lead[change.kind](school), pattern: "frame" },
     chapters: [
       chapter(t.happened, text(story, { last: true })),
-      chapter(t.ticket, pass({ title: t.pass, badge: t.badge[change.kind], fromLabel: t.person, from: name, toLabel: t.school, to: school, fields, voided: change.kind === "removed" })),
+      chapter(t.who, card),
       chapter(t.meaning, bullets([...means])),
       chapter(t.arrival, text(t.arrive, { size: 17 }) + action(t.action, url, t.fallback), true),
     ],
@@ -746,9 +732,8 @@ export function renderAdminChanged(input: AdminChangedEmail): Rendered {
     t.happened,
     plain(story),
     "",
-    t.ticket,
-    `${t.person}: ${name}`,
-    `${t.school}: ${school}`,
+    t.who,
+    name,
     ...fields.map((f) => `${f.label}: ${f.value}`),
     "",
     t.meaning,
