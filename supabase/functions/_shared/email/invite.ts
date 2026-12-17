@@ -20,7 +20,7 @@ export type InviteEmail = {
   assetBase: string;
 };
 
-const T = {
+export const T = {
   en: {
     subject: (school: string) => `Join ${school} on BusIn`,
     preheader: (email: string, date: string) => `Sign in with Google as ${email} before ${date} to join.`,
@@ -118,14 +118,14 @@ const T = {
   },
 } as const;
 
-function formatDate(value: string | Date, locale: EmailLocale, timeZone: string): string {
+export function formatDate(value: string | Date, locale: EmailLocale, timeZone: string): string {
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) throw new Error("invalid expiresAt");
   return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone }).format(date);
 }
 
-type Part = string | { strong: string };
-const plain = (parts: readonly Part[]) => parts.map((p) => (typeof p === "string" ? p : p.strong)).join("");
+export type Part = string | { strong: string };
+export const plain = (parts: readonly Part[]) => parts.map((p) => (typeof p === "string" ? p : p.strong)).join("");
 
 export function renderInvite(input: InviteEmail): Rendered {
   const t = T[input.locale];

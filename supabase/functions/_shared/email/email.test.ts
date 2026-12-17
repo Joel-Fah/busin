@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { renderInvite, type InviteEmail } from "./invite.ts";
+import { renderInviteBold } from "./invite-bold.ts";
 import { esc, safeUrl } from "./layout.ts";
 
 const base: InviteEmail = {
@@ -56,7 +57,8 @@ test("staff and administrators get their own action and steps", () => {
 test("uses only what the main email clients render", () => {
   for (const locale of ["en", "fr"] as const) {
     for (const role of ["staff", "admin"] as const) {
-      const { html, text } = renderInvite({ ...base, locale, role });
+      for (const render of [renderInvite, renderInviteBold]) {
+      const { html, text } = render({ ...base, locale, role });
       for (const banned of [/<svg/i, /<script/i, /<form/i, /<video/i, /\.webp/i, /display:\s*(flex|grid)/i, /var\(--/, /position:\s*(absolute|fixed)/i, /background-image/i, /@import|<link /i]) {
         assert.ok(!banned.test(html), `${locale} ${role}: ${banned}`);
       }
@@ -70,6 +72,15 @@ test("uses only what the main email clients render", () => {
       assert.ok(html.includes("max-width:600px"));
       assert.ok(html.includes('<!--[if mso]><table role="presentation" width="600"'));
       assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(html + text), "no emojis");
+      }
     }
   }
+});
+
+test("design B escapes too and keeps the same facts", () => {
+  const { html, text, subject } = renderInviteBold({ ...base, school: "<b>X</b>" });
+  assert.ok(!html.includes("<b>X</b>") && html.includes("&lt;b&gt;X&lt;/b&gt;"));
+  assert.equal(subject, renderInvite({ ...base, school: "<b>X</b>" }).subject);
+  assert.ok(text.includes("Next stop: <b>X</b>"));
+  assert.ok(renderInviteBold({ ...base, locale: "fr", role: "admin" }).html.includes("Prochain arrêt : ICT University"));
 });
