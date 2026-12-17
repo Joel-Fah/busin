@@ -1,16 +1,14 @@
 // Renders every email with sample data, to look at before anything is sent:
-//   node tools/email-preview.mjs [--out DIR] [--shots]
+//   node tools/email-preview.mjs [--out DIR] [--shots] [--only PREFIX[,PREFIX]]
 // Writes one HTML file per email, language and variant (open them in a browser), the subject, preview line and plain
-// text in a .txt beside each, and patterns.html with the hero in each of its patterns. With --shots it also takes
+// text in a .txt beside each, index.html to browse them all, and patterns.html with the hero in each of its patterns. With --shots it also takes
 // screenshots: phone (390 px) and computer (800 px), light and dark. Images load from apps/admin_web/public/email on
 // this machine. Nothing is sent.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { renderAccountDeleted } from "../supabase/functions/_shared/email/account-deleted.ts";
-import { renderInvite } from "../supabase/functions/_shared/email/invite.ts";
 import { layout } from "../supabase/functions/_shared/email/layout.ts";
 import { PATTERN_KINDS } from "../supabase/functions/_shared/email/patterns.ts";
 
@@ -21,20 +19,26 @@ const out = outIndex >= 0 ? args[outIndex + 1] : join(tmpdir(), "busin-email-pre
 mkdirSync(out, { recursive: true });
 const assetBase = pathToFileURL(join(root, "apps/admin_web/public/email")).href;
 
-// Sample data only: made-up people at the seeded school.
+// Every group's samples (supabase/functions/_shared/email/*.samples.ts): made-up data only.
+const emailDir = join(root, "supabase/functions/_shared/email");
+// --only invite,deletion keeps the samples whose name starts with one of these.
+const onlyIndex = args.indexOf("--only");
+const only = onlyIndex >= 0 ? args[onlyIndex + 1].split(",") : null;
 const emails = [];
-for (const locale of ["en", "fr"]) {
-  const common = { locale, school: "ICT University", expiresAt: "2027-01-16T10:00:00Z", timeZone: "Africa/Douala", assetBase };
-  emails.push({ name: `invite-staff-${locale}`, email: renderInvite({ ...common, role: "staff", email: "amina.ngono@gmail.com", invitedBy: "Paul Mbarga", actionUrl: "https://busin-navy.vercel.app/ops" }) });
-  emails.push({ name: `invite-admin-${locale}`, email: renderInvite({ ...common, role: "admin", email: "registrar@ictuniversity.edu.cm", invitedBy: null, actionUrl: "https://busin-navy.vercel.app/login" }) });
-  const deleted = { locale, school: "ICT University", requestedAt: "2026-12-09T08:15:00Z", erasedAt: "2026-12-17T02:40:00Z", timeZone: "Africa/Douala", assetBase };
-  emails.push({ name: `account-deleted-student-${locale}`, email: renderAccountDeleted({ ...deleted, role: "student", askedBy: "self" }) });
-  emails.push({ name: `account-deleted-staff-${locale}`, email: renderAccountDeleted({ ...deleted, role: "staff", askedBy: "busin" }) });
+for (const file of readdirSync(emailDir).filter((f) => f.endsWith(".samples.ts")).sort()) {
+  const { samples } = await import(pathToFileURL(join(emailDir, file)).href);
+  for (const sample of samples) if (!only || only.some((p) => sample.name.startsWith(p))) emails.push({ name: sample.name, email: sample.render(assetBase) });
 }
 for (const { name, email } of emails) {
   writeFileSync(join(out, `${name}.html`), email.html);
   writeFileSync(join(out, `${name}.txt`), `Subject: ${email.subject}\nPreview: ${email.preheader}\n\n${email.text}\n`);
 }
+
+// An index of every email, to open them one after the other.
+writeFileSync(
+  join(out, "index.html"),
+  `<!DOCTYPE html><html><head><meta charset="utf-8"><title>BusIn emails</title><style>body{margin:0;display:flex;height:100vh;font:14px system-ui,sans-serif}nav{width:300px;overflow:auto;padding:16px;background:#e8f1f2}nav a{display:block;padding:4px 0;color:#002a33;text-decoration:none}nav a:hover{color:#087282}iframe{flex:1;border:0}</style></head><body><nav><p><a href="patterns.html" target="view"><b>Patterns</b></a></p>${emails.map((e) => `<a href="${e.name}.html" target="view">${e.name}</a>`).join("")}</nav><iframe name="view" src="${emails[0]?.name}.html"></iframe></body></html>`,
+);
 
 // The gallery: the hero alone, once per pattern, with what it is for.
 const uses = {
@@ -54,7 +58,7 @@ writeFileSync(
   join(out, "patterns.html"),
   `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Email patterns</title><style>body{margin:0;padding:24px;background:#cfd8da;display:flex;flex-wrap:wrap;gap:16px}iframe{border:0;border-radius:12px;background:#f4f8f8}</style></head><body>${heroes.join("")}</body></html>`,
 );
-console.log(`wrote ${emails.length} emails and the pattern gallery to ${out}`);
+console.log(`wrote ${emails.length} emails, index.html and the pattern gallery to ${out}`);
 
 if (args.includes("--shots")) {
   const { chromium } = await import("playwright");

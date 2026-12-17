@@ -13,8 +13,9 @@ and a decision record). The list of emails to build, numbered, is in `docs/email
 | `patterns.ts` | The hero's abstract patterns |
 | `layout.ts` | The one layout and its blocks: chapter, text, bullets, ticket (normal or voided), numbered way, action |
 | `invite.ts` | The invitation to join a school as staff or administrator (emails 1 and 31) |
-| `account-deleted.ts` | Your account was deleted (email 34): what happened, the ticket closed, what is gone, what the school keeps |
-| `email.test.ts` | Escaping, links, dates, both languages, size, and a check that only safe HTML is used |
+| `account.ts` | Your account will be deleted (33) and Your account was deleted (34) |
+| `*.samples.ts` | Each group's sample data, read by the preview and the shared checks |
+| `*.test.ts` | Each group's tests; `email.test.ts` checks every sample against the email-client rules |
 
 The account deleted email goes to an address that the erasure removes: the deletion job reads the address first and
 sends the email right after the erasure, and keeps it nowhere.
@@ -74,6 +75,7 @@ serves it, so `assetBase` is the portal's address followed by `/email`.
 
 ```bash
 npm run email:preview          # every email, en and fr, phone and computer, light and dark, and the pattern gallery
+node tools/email-preview.mjs --shots --only invite,deletion   # only the samples whose names start so
 node tools/email-preview.mjs --out some/folder   # HTML and text only
 ```
 
