@@ -31,6 +31,14 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: Resend and test sends (2026-12-18, #591, on #589)
+
+- Decided: Resend ([ADR 0030](docs/decisions/0030-email-provider.md)), with the rules that keep the number of emails low.
+- Built: `npm run email:send -- --to <address> --only <samples>` sends samples through Resend's test sender.
+- Owner: create a Resend account and an API key, put `RESEND_API_KEY=` in `supabase/functions/.env`, send a few
+  samples to the account's address, and check them in Gmail, Outlook and on an iPhone, light and dark.
+- Next: the sender (outbox, `send-email`, webhook, daily budget). Going live needs a domain and its DNS records.
+
 ## Handoff: transactional emails, the layout and the first set (2026-12-17, #589)
 
 - Built, not sent: 23 emails in EN and FR in `supabase/functions/_shared/email/`, one shared layout (a journey with a
