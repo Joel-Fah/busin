@@ -1,10 +1,11 @@
 // Sends sample emails (made-up data) to a real inbox through Resend, to check them in Gmail, Outlook and on phones:
 //   npm run email:send -- --to you@example.com [--only invite-staff-en,deletion] [--from "BusIn <no-reply@domain>"] [--dry-run]
-// The key comes from RESEND_API_KEY, or from the git-ignored supabase/functions/.env. It is never printed. Until a
+// The key comes from RESEND_API_KEY, or from the git-ignored supabase/functions/.env (here or in the main checkout). It is never printed. Until a
 // domain is verified in Resend, the sender is Resend's test address and Resend delivers only to the account's own email.
 // The logo goes inline (cid), because no public site serves it yet. See docs/guides/emails.md, "Sending a test".
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { flag, loadSamples, root } from "./email-samples.mjs";
 
@@ -28,13 +29,23 @@ const samples = await loadSamples(only);
 if (!samples.length) fail(`No sample starts with ${only.join(" or ")}.`);
 if (samples.length > 20) fail(`${samples.length} samples match; send at most 20 at a time (each one counts against the quota).`);
 
-/** The key, from the environment or supabase/functions/.env, without ever showing it. */
+/** The key, from the environment or supabase/functions/.env (this checkout, else the main one), never shown. */
 function apiKey() {
   if (process.env.RESEND_API_KEY) return process.env.RESEND_API_KEY.trim();
-  const file = join(root, "supabase/functions/.env");
-  if (!existsSync(file)) return "";
-  const line = readFileSync(file, "utf8").split(/\r?\n/).find((l) => /^\s*RESEND_API_KEY\s*=/.test(l));
-  return line ? line.replace(/^\s*RESEND_API_KEY\s*=\s*/, "").replace(/^["']|["']$/g, "").trim() : "";
+  let mainRoot = root;
+  try {
+    mainRoot = dirname(execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: root, encoding: "utf8" }).trim());
+  } catch {
+    // not a git checkout: this one only
+  }
+  for (const base of [root, mainRoot]) {
+    const file = join(base, "supabase/functions/.env");
+    if (!existsSync(file)) continue;
+    const line = readFileSync(file, "utf8").split(/\r?\n/).find((l) => /^\s*RESEND_API_KEY\s*=/.test(l));
+    const value = line ? line.replace(/^\s*RESEND_API_KEY\s*=\s*/, "").replace(/^["']|["']$/g, "").trim() : "";
+    if (value) return value;
+  }
+  return "";
 }
 
 // The templates need an https asset base; the logo's address is then swapped for the inline attachment.

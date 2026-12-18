@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildEmail, EMAIL_KINDS, idempotencyKey, processEmails, siteBase, type ClaimedEmail, type OutgoingEmail, type SendConfig } from "./send.ts";
+import { allowList, buildEmail, EMAIL_KINDS, idempotencyKey, processEmails, siteBase, type ClaimedEmail, type OutgoingEmail, type SendConfig } from "./send.ts";
 
 const config: SendConfig = { site: "https://busin.example", from: "BusIn <no-reply@busin.example>" };
 
@@ -100,7 +100,7 @@ function fakes(answers: Array<{ status: number; body?: unknown } | "throw">) {
 test("an accepted email is recorded with Resend's id and sent with the row's idempotency key", async () => {
   const f = fakes([{ status: 200, body: { id: "re_abc" } }]);
   const report = await processEmails(f.deps, [row("subscription_approved", { id: 41 })], config);
-  assert.deepEqual(report, { processed: 1, sent: 1, retry: 0, failed: 0 });
+  assert.deepEqual(report, { processed: 1, sent: 1, retry: 0, failed: 0, skipped: 0 });
   assert.equal(f.sent[0].key, idempotencyKey(41));
   assert.deepEqual(f.sent[0].message.to, ["s1@ictu.edu.cm"]);
   assert.equal(f.sent[0].message.from, config.from);
@@ -111,7 +111,7 @@ test("a rate limit, a server error or no answer is tried again; a refused addres
   const f = fakes([{ status: 429 }, { status: 502 }, "throw", { status: 422, body: { message: "Invalid `to` field" } }]);
   const rows = [1, 2, 3, 4].map((id) => row("subscription_rejected", { id }));
   const report = await processEmails(f.deps, rows, config);
-  assert.deepEqual(report, { processed: 4, sent: 0, retry: 3, failed: 1 });
+  assert.deepEqual(report, { processed: 4, sent: 0, retry: 3, failed: 1, skipped: 0 });
   assert.deepEqual(f.done.map((d) => d.final), [false, false, false, true]);
   assert.match(f.done[3].error ?? "", /422: Invalid/);
 });
@@ -120,7 +120,7 @@ test("a refused key or sender stops the run and leaves the rest for later", asyn
   const f = fakes([{ status: 403, body: { message: "You can only send testing emails to your own email address" } }]);
   const report = await processEmails(f.deps, [1, 2, 3].map((id) => row("invite", { id })), config);
   assert.equal(f.sent.length, 1, "nothing more is sent after a 403");
-  assert.deepEqual(report, { processed: 3, sent: 0, retry: 3, failed: 0 });
+  assert.deepEqual(report, { processed: 3, sent: 0, retry: 3, failed: 0, skipped: 0 });
   assert.ok(f.done.every((d) => !d.final));
 });
 
@@ -132,6 +132,17 @@ test("no data, no address or an erased address fail without calling Resend", asy
     config,
   );
   assert.equal(f.sent.length, 0);
-  assert.deepEqual(report, { processed: 4, sent: 0, retry: 0, failed: 4 });
+  assert.deepEqual(report, { processed: 4, sent: 0, retry: 0, failed: 4, skipped: 0 });
   assert.ok(f.done.every((d) => d.final));
+});
+
+test("with an allow list (testing), other addresses are not sent and do not hold up the queue", async () => {
+  const f = fakes([]);
+  const allowTo = allowList(" Me@Example.com , nonsense ");
+  assert.deepEqual(allowTo, ["me@example.com"]);
+  assert.equal(allowList(""), undefined);
+  const report = await processEmails(f.deps, [row("invite", { id: 1, to_email: "someone@school.cm" }), row("invite", { id: 2, to_email: "me@example.com" })], { ...config, allowTo });
+  assert.deepEqual(report, { processed: 2, sent: 1, retry: 0, failed: 0, skipped: 1 });
+  assert.deepEqual(f.sent.map((s) => s.message.to), [["me@example.com"]]);
+  assert.ok(f.done[0].final && /EMAIL_ALLOW_TO/.test(f.done[0].error ?? ""));
 });

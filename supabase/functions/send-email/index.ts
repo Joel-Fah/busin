@@ -9,12 +9,13 @@
 //   EMAIL_SITE_URL     the portal and student web app, https (links, and the logo at /email/logo-white.png)
 //   EMAIL_FROM         the sender, for example "BusIn <no-reply@domain>"; Resend's test sender when not set
 //   EMAIL_OPS_APP_URL  optional: where staff get the ops app (the site's home page otherwise)
+//   EMAIL_ALLOW_TO     testing only: comma separated addresses; the others are not sent (npm run email:dev sets it)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { sameSecret } from "../_shared/push.ts";
-import { processEmails, siteBase, type ClaimedEmail } from "../_shared/email/send.ts";
+import { allowList, processEmails, siteBase, type ClaimedEmail } from "../_shared/email/send.ts";
 
 const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
   auth: { persistSession: false },
@@ -42,12 +43,13 @@ Deno.serve(async (request) => {
     site,
     from: Deno.env.get("EMAIL_FROM") || "BusIn <onboarding@resend.dev>",
     opsAppUrl: /^https:\/\//.test(opsApp) ? opsApp : undefined,
+    allowTo: allowList(Deno.env.get("EMAIL_ALLOW_TO")),
   };
 
   const { data, error } = await supabase.rpc("claim_emails", { p_limit: 20 });
   if (error) return json({ error: "could not claim emails" }, 500);
   const rows = (data ?? []) as ClaimedEmail[];
-  if (rows.length === 0) return json({ processed: 0, sent: 0, retry: 0, failed: 0 });
+  if (rows.length === 0) return json({ processed: 0, sent: 0, retry: 0, failed: 0, skipped: 0 });
 
   const report = await processEmails(
     {

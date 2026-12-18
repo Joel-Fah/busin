@@ -37,6 +37,11 @@ export type SendConfig = {
   opsAppUrl?: string;
   /** For example "BusIn <no-reply@busin.app>". */
   from: string;
+  /**
+   * Testing only (EMAIL_ALLOW_TO): when set, only these addresses receive email; the others are marked failed without
+   * calling Resend, so a test sender that refuses them cannot hold up the queue.
+   */
+  allowTo?: string[];
 };
 
 export type OutgoingEmail = { from: string; to: string[]; subject: string; html: string; text: string; tags: Array<{ name: string; value: string }> };
@@ -168,6 +173,12 @@ export function toMessage(row: ClaimedEmail, email: Rendered, config: SendConfig
   };
 }
 
+/** EMAIL_ALLOW_TO: comma separated addresses, lower case; none means everyone. */
+export function allowList(value: string | undefined): string[] | undefined {
+  const list = (value ?? "").split(",").map((a) => a.trim().toLowerCase()).filter((a) => a.includes("@"));
+  return list.length ? list : undefined;
+}
+
 /** The idempotency key for a row: Resend drops a second send with it (for 24 hours). */
 export const idempotencyKey = (id: number) => `busin-email-${id}`;
 
@@ -178,7 +189,7 @@ export type SendDeps = {
   complete: (id: number, providerId: string | null, error: string | null, final: boolean) => Promise<void>;
 };
 
-export type SendReport = { processed: number; sent: number; retry: number; failed: number };
+export type SendReport = { processed: number; sent: number; retry: number; failed: number; skipped: number };
 
 /**
  * Sends each claimed email once. Resend's answer decides: accepted is sent; a rate limit or a server error is tried
@@ -186,7 +197,7 @@ export type SendReport = { processed: number; sent: number; retry: number; faile
  * any other refusal (a bad address) fails for good, as do missing data and a missing address.
  */
 export async function processEmails(deps: SendDeps, rows: ClaimedEmail[], config: SendConfig): Promise<SendReport> {
-  const report: SendReport = { processed: 0, sent: 0, retry: 0, failed: 0 };
+  const report: SendReport = { processed: 0, sent: 0, retry: 0, failed: 0, skipped: 0 };
   let halted: string | null = null;
   for (const row of rows) {
     report.processed += 1;
@@ -198,6 +209,11 @@ export async function processEmails(deps: SendDeps, rows: ClaimedEmail[], config
     if (!sendable(row.to_email)) {
       await deps.complete(row.id, null, "no address to send to", true);
       report.failed += 1;
+      continue;
+    }
+    if (config.allowTo?.length && !config.allowTo.includes((row.to_email ?? "").toLowerCase())) {
+      await deps.complete(row.id, null, "not sent: the address is not in EMAIL_ALLOW_TO (testing)", true);
+      report.skipped += 1;
       continue;
     }
     let message: OutgoingEmail;

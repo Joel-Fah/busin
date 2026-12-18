@@ -32,6 +32,7 @@
     "places:import": "node tools/import-places.mjs",
     "email:preview": "node tools/email-preview.mjs --shots",
     "email:send": "node tools/email-send.mjs",
+    "email:dev": "node tools/email-dev.mjs",
     "test:tools": "node --test tools/places-osm.test.mjs",
     "supabase": "supabase"
   },

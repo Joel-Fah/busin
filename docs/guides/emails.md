@@ -107,7 +107,8 @@ test inboxes on Gmail, Outlook and an iPhone).
 Resend sends BusIn's email ([ADR 0030](../decisions/0030-email-provider.md)). To check emails in real inboxes:
 
 1. Create a Resend account and an API key (sending access is enough), and put it in `supabase/functions/.env` as
-   `RESEND_API_KEY=...` (the file is git-ignored; never commit or paste the key).
+   `RESEND_API_KEY=...` (the file is git-ignored; never commit or paste the key). A worktree also finds it in the main
+   checkout's file.
 2. Send the samples you want, at most 20 at a time:
 
 ```bash
@@ -160,8 +161,29 @@ To change the budget or switch sending off (SQL editor, service role):
 update private.email_settings set daily_budget = 900, per_person_daily = 3, enabled = true;
 ```
 
-Run it locally without the scheduler: start the function with its secrets and call it with the `x-email-secret`
-header. Only the Resend account's own address receives mail until a domain is verified, and anything else stops the run.
+### Testing the sender locally
+
+There is no scheduler locally. `npm run email:dev` runs `send-email` against the local backend and asks it to send every
+30 seconds (`--once` for a single pass, `--every N` to change the pace):
+
+```bash
+npm run email:dev -- --to you@example.com
+```
+
+Then act in the app or the portal (invite staff with your address, decide on a subscription of a student signed up with
+your address) and watch the terminal and your inbox. Only the `--to` addresses receive email (`EMAIL_ALLOW_TO`); other
+queued emails are marked failed with "not in EMAIL_ALLOW_TO", so they cannot hold up the queue. With Resend's test
+sender, `--to` must be the Resend account's address. To queue an email from the terminal alone:
+
+```bash
+docker exec supabase_db_busin psql -U postgres -c "insert into public.staff_invites (email, school_id, role)
+  values ('you@example.com', '00000000-0000-4000-8000-000000000001', 'staff') on conflict (email)
+  do update set created_at = now(), expires_at = now() + interval '30 days';"
+npm run email:dev -- --to you@example.com --once
+```
+
+It runs the function in Supabase's edge runtime image, since `supabase functions serve` can stop on the machine's file
+watch limit. The key is read as for `email:send`; nothing secret is printed.
 
 ## Going live
 
