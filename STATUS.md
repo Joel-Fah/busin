@@ -31,6 +31,12 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: the README shows what BusIn is (2026-12-18, #596)
+
+- Done: a banner of the landing hero (follows the reader's light or dark theme) and a short overview in the README.
+- Owner: when the landing hero changes a lot, recapture the banners in `docs/images/`. Note that `busin.vercel.app` is
+  not ours; the site is `busin-navy.vercel.app`.
+
 ## Handoff: who is on board, in the ops app (2026-12-15, #580, on #579)
 
 - Built: the list on the trip screen and from the scanner's count. No migration; rebuild the ops app.
