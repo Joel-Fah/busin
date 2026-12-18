@@ -128,18 +128,56 @@ The money emails that depend on mobile money, refunds, withdrawals, the free tri
 (3, 4, 5, 6 to 16, 22, 29, 30, 39 to 43) belong to the payments branch, which never goes to `main`. The billing ones
 (6 to 11 and 41) are written and wait on the local branch `phase-6/emails-payments`.
 
-## Before an email can be sent
+## How emails are sent
 
-Nothing sends email to real people yet. The provider is Resend (ADR 0030, with the rules that keep the number of
-emails low); the sender also needs:
+Migration `20261218100000_email_outbox.sql`, functions `send-email` and `email-events`, logic in
+`_shared/email/send.ts` and `webhook.ts` (ADR 0030).
 
-- **The person's language.** It is stored only with push devices (`device_tokens.locale`); profiles have none.
-- **Triggers that do not exist:** first sign-in (2, 21), subscription ends soon (28, a daily job), staff access decided
-  (32) and account status changed (35) (both only write the audit log today), administrator added or removed (20),
-  the daily and monthly summaries (17, 18), a new terms version and its date (19, 36: versions live only in code), the
-  website form (37 only when `submit_interest` stored the request, and 38).
-- **Triggers that exist** as push outbox kinds and can carry the email: subscription approved, rejected, revoked,
-  restored (23, 24, 25) and installments (26, 27; the sender finds the part from the subscription).
-- **Deletion (33, 34):** read the address before the erasure, send 34 right after it; skip 35 for accounts the deletion
-  job suspends while erasing.
-- **Summaries (17, 18)** can be turned off: the sender adds a List-Unsubscribe header.
+1. **Queued with the event**, in the same transaction, into `private.email_outbox` (one row per event: a unique
+   `dedupe_key`):
+   - from the push outbox: subscription approved, rejected, stopped, restored (23, 24, 25), an installment due in three
+     days (26; the reminder on the day stays push only) and a receipt refused (27; accepted stays push only);
+   - an invitation, new or sent again (1, 31);
+   - a deletion asked (33) and the account erased (34: the address and what the email needs are kept on its row, since
+     the erasure clears them).
+2. **Claimed every minute**: `private.dispatch_email` calls `send-email` (Vault `email_url` and `email_secret`), which
+   calls `claim_emails`. The claim applies the rules: the switch and the daily budget (`private.email_settings`),
+   essential emails first, at most `per_person_daily` non-essential emails per person a day, and it skips bounced or
+   complained addresses, erased accounts and cancelled deletions. The data each email shows is read then
+   (`private.email_data`), so it is current.
+3. **Sent** one by one with the row id as Resend's idempotency key. Accepted: `sent`, and the kept address and data are
+   cleared. Rate limit or server error: tried again (5 tries). Key or sender refused (401, 403): tried again, and the run
+   stops. Anything else: `failed`.
+4. **Bounces and complaints** reach `email-events` (signature checked) and go into `private.email_suppressions`.
+5. The platform console's Health page shows the counts: sent today and this month, waiting, failed, suppressed.
+
+Language: the person's most recent device (`device_tokens.locale`), else their last email's, else English. An
+invitation takes the inviter's.
+
+To change the budget or switch sending off (SQL editor, service role):
+
+```sql
+update private.email_settings set daily_budget = 900, per_person_daily = 3, enabled = true;
+```
+
+Run it locally without the scheduler: start the function with its secrets and call it with the `x-email-secret`
+header. Only the Resend account's own address receives mail until a domain is verified, and anything else stops the run.
+
+## Going live
+
+1. A domain BusIn owns, verified in Resend (SPF, DKIM, DMARC records), and `EMAIL_FROM` on it.
+2. Function secrets: `RESEND_API_KEY`, `EMAIL_SECRET` (32+ random characters), `EMAIL_SITE_URL` (the portal, https),
+   `EMAIL_FROM`, optionally `EMAIL_OPS_APP_URL`; `RESEND_WEBHOOK_SECRET` for the webhook.
+3. Vault: `email_url` (the `send-email` function's address) and `email_secret` (the same value as `EMAIL_SECRET`).
+4. In Resend, a webhook to `/functions/v1/email-events` with `email.bounced` and `email.complained`.
+5. Release the portal first, so `/email/logo-white.png` is served.
+6. Set the budget for the plan (90 on Free; Pro has no daily cap).
+
+## Not sent yet
+
+- **Triggers still to add:** first sign-in (2, 21), subscription ends soon (28, a daily job), staff access decided (32)
+  and account status changed (35) (both only write the audit log today; skip 35 for accounts the deletion job suspends),
+  administrator added or removed (20), the daily and monthly summaries (17, 18, with a List-Unsubscribe header), a new
+  terms version and its date (19, 36: versions live only in code), the website form (37 only when `submit_interest`
+  stored the request, and 38).
+- **The person's language** is guessed from their devices; profiles have none.

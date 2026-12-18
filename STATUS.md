@@ -31,6 +31,17 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: the email sender (2026-12-18, #592, on #591)
+
+- Built, not live: migration `20261218100000_email_outbox.sql` (outbox, budget, suppressions, the triggers for 1, 23 to
+  27, 31, 33, 34), functions `send-email` and `email-events`, an Email card on the console's Health page. Sent a real
+  invitation end to end locally.
+- To go live: see "Going live" in [docs/guides/emails.md](docs/guides/emails.md) (domain, secrets, Vault, webhook,
+  portal release for the logo). Each step needs the owner.
+- Owner: the local database was reset to this branch; go back to payments with `npm run backend:reset` from its
+  worktree.
+- Next: the remaining triggers (2, 17 to 21, 28, 32, 35 to 38).
+
 ## Handoff: Resend and test sends (2026-12-18, #591, on #589)
 
 - Decided: Resend ([ADR 0030](docs/decisions/0030-email-provider.md)), with the rules that keep the number of emails low.

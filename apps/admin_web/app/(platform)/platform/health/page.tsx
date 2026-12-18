@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Bus01Icon, CloudIcon, DatabaseIcon, Notification03Icon, Route01Icon, Search01Icon, SmartPhone01Icon, UserMultiple02Icon } from "@hugeicons/core-free-icons";
+import { Bus01Icon, CloudIcon, DatabaseIcon, Mail01Icon, Notification03Icon, Route01Icon, Search01Icon, SmartPhone01Icon, UserMultiple02Icon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 
 import { Card } from "@/components/ui/Card";
@@ -13,7 +13,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { requirePlatformAdmin } from "@/lib/auth";
 import { format, type Messages } from "@/lib/i18n/messages";
 import { getMessages } from "@/lib/i18n/server";
-import { PLAN_LIMITS, bytesText, parseSystemHealth, pressure, scheduleText, type Pressure } from "@/lib/platform-system";
+import { PLAN_LIMITS, bytesText, parseEmailHealth, parseSystemHealth, pressure, scheduleText, type Pressure } from "@/lib/platform-system";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Health" };
@@ -94,7 +94,7 @@ async function SystemHealthView() {
   const { locale, t } = await getMessages();
   const s = t.platform.system;
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("platform_system_health");
+  const [{ data, error }, emailResult] = await Promise.all([supabase.rpc("platform_system_health"), supabase.rpc("platform_email_health")]);
   const help = {
     label: t.help.open,
     title: s.help.title,
@@ -112,6 +112,7 @@ async function SystemHealthView() {
     );
   }
   const h = parseSystemHealth(data);
+  const mail = emailResult.error ? null : parseEmailHealth(emailResult.data);
   const n = (value: number) => new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-GB").format(value);
   const timeOf = (iso: string) => new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
@@ -216,7 +217,7 @@ async function SystemHealthView() {
         </Card>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div data-testid="push">
           <Counts
             icon={Notification03Icon}
@@ -240,6 +241,21 @@ async function SystemHealthView() {
           ]}
         />
         <Counts icon={Search01Icon} title={s.searches} parts={[[h.usage.placeSearchesMonth, s.searchesHint]]} />
+        {mail ? (
+          <div data-testid="email">
+            <Counts
+              icon={Mail01Icon}
+              title={s.email}
+              parts={[
+                [mail.sentToday, s.emailToday],
+                [mail.sentMonth, s.emailMonth],
+                [mail.waiting, s.waiting],
+                [mail.failed7d, s.emailFailed],
+              ]}
+              note={mail.enabled ? format(s.emailBudget, { n: mail.dailyBudget, suppressed: mail.suppressed }) : s.emailOff}
+            />
+          </div>
+        ) : null}
       </section>
 
       <section aria-labelledby="quiet" className="flex flex-col gap-3" data-testid="quiet-trips">

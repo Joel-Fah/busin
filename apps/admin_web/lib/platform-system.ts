@@ -88,6 +88,22 @@ export function parseSystemHealth(value: unknown): SystemHealth {
   };
 }
 
+/** Email in system health (ADR 0030): what `platform_email_health()` returns, read safely. */
+export type EmailHealth = { enabled: boolean; dailyBudget: number; sentToday: number; sentMonth: number; waiting: number; failed7d: number; suppressed: number };
+
+export function parseEmailHealth(value: unknown): EmailHealth {
+  const raw = record(value);
+  return {
+    enabled: raw.enabled !== false,
+    dailyBudget: num(raw.daily_budget),
+    sentToday: num(raw.sent_today),
+    sentMonth: num(raw.sent_month),
+    waiting: num(raw.waiting),
+    failed7d: num(raw.failed_7d),
+    suppressed: num(raw.suppressed),
+  };
+}
+
 /** "512 MB", "1.2 GB": sizes as people read them. */
 export function bytesText(bytes: number, locale: string): string {
   const units = ["B", "KB", "MB", "GB", "TB"];

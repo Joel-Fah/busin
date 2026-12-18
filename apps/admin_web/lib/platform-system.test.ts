@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PLAN_LIMITS, bytesText, failingJobs, parseSystemHealth, pressure, scheduleText, systemAttention } from "./platform-system";
+import { PLAN_LIMITS, bytesText, failingJobs, parseEmailHealth, parseSystemHealth, pressure, scheduleText, systemAttention } from "./platform-system";
 
 const copy = { everyMinute: "Every minute", hourly: "Every hour at :{minute}", daily: "Every day at {time} UTC", other: "{cron}" };
 
@@ -57,5 +57,18 @@ describe("parseSystemHealth and attention", () => {
 
   it("never fails on nothing", () => {
     expect(systemAttention(parseSystemHealth(null))).toBe(0);
+  });
+});
+
+describe("parseEmailHealth", () => {
+  it("reads the counts and the switch", () => {
+    expect(parseEmailHealth({ enabled: true, daily_budget: 90, sent_today: "12", sent_month: 340, waiting: 2, failed_7d: 1, suppressed: 3 })).toEqual({
+      enabled: true, dailyBudget: 90, sentToday: 12, sentMonth: 340, waiting: 2, failed7d: 1, suppressed: 3,
+    });
+  });
+  it("is safe with nothing or nonsense, and only off when it says so", () => {
+    expect(parseEmailHealth(null)).toEqual({ enabled: true, dailyBudget: 0, sentToday: 0, sentMonth: 0, waiting: 0, failed7d: 0, suppressed: 0 });
+    expect(parseEmailHealth({ enabled: false, sent_today: -4 }).enabled).toBe(false);
+    expect(parseEmailHealth({ sent_today: -4 }).sentToday).toBe(0);
   });
 });
