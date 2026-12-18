@@ -4,31 +4,23 @@
 // text in a .txt beside each, index.html to browse them all, and patterns.html with the hero in each of its patterns. With --shots it also takes
 // screenshots: phone (390 px) and computer (800 px), light and dark. Images load from apps/admin_web/public/email on
 // this machine. Nothing is sent.
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { layout } from "../supabase/functions/_shared/email/layout.ts";
 import { PATTERN_KINDS } from "../supabase/functions/_shared/email/patterns.ts";
+import { flag, loadSamples, root } from "./email-samples.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
-const outIndex = args.indexOf("--out");
-const out = outIndex >= 0 ? args[outIndex + 1] : join(tmpdir(), "busin-email-preview");
+const out = flag(args, "--out") ?? join(tmpdir(), "busin-email-preview");
 mkdirSync(out, { recursive: true });
 const assetBase = pathToFileURL(join(root, "apps/admin_web/public/email")).href;
 
-// Every group's samples (supabase/functions/_shared/email/*.samples.ts): made-up data only.
-const emailDir = join(root, "supabase/functions/_shared/email");
 // --only invite,deletion keeps the samples whose name starts with one of these.
-const onlyIndex = args.indexOf("--only");
-const only = onlyIndex >= 0 ? args[onlyIndex + 1].split(",") : null;
-const emails = [];
-for (const file of readdirSync(emailDir).filter((f) => f.endsWith(".samples.ts")).sort()) {
-  const { samples } = await import(pathToFileURL(join(emailDir, file)).href);
-  for (const sample of samples) if (!only || only.some((p) => sample.name.startsWith(p))) emails.push({ name: sample.name, email: sample.render(assetBase) });
-}
+const only = flag(args, "--only")?.split(",") ?? null;
+const emails = (await loadSamples(only)).map((sample) => ({ name: sample.name, email: sample.render(assetBase) }));
 for (const { name, email } of emails) {
   writeFileSync(join(out, `${name}.html`), email.html);
   writeFileSync(join(out, `${name}.txt`), `Subject: ${email.subject}\nPreview: ${email.preheader}\n\n${email.text}\n`);

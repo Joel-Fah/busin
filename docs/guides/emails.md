@@ -102,6 +102,26 @@ node tools/email-preview.mjs --out some/folder   # HTML and text only
 Open the HTML files in a browser. Before the first real send, also test in the real clients (for example by sending to
 test inboxes on Gmail, Outlook and an iPhone).
 
+## Sending a test
+
+Resend sends BusIn's email ([ADR 0030](../decisions/0030-email-provider.md)). To check emails in real inboxes:
+
+1. Create a Resend account and an API key (sending access is enough), and put it in `supabase/functions/.env` as
+   `RESEND_API_KEY=...` (the file is git-ignored; never commit or paste the key).
+2. Send the samples you want, at most 20 at a time:
+
+```bash
+npm run email:send -- --to you@example.com --only invite-staff-en,deletion-requested-student-fr
+npm run email:send -- --to you@example.com --only subscription --dry-run   # list what would go, send nothing
+```
+
+Until a domain is verified in Resend, the sender is `onboarding@resend.dev` and Resend delivers only to the address of
+the Resend account. Once a domain is verified, pass `--from "BusIn <no-reply@domain>"` (or set `EMAIL_FROM`) to send
+to other inboxes. The logo goes as an inline attachment. Each email counts against the plan's quota (100 a day free).
+
+Check each email on Gmail (web and phone), Outlook (web, and Windows if you can) and Apple Mail on an iPhone, in light
+and dark mode: the hero, the widget, the button, and the phone layout.
+
 ## Not on this branch
 
 The money emails that depend on mobile money, refunds, withdrawals, the free trial or BusIn's invoices to schools
@@ -110,7 +130,8 @@ The money emails that depend on mobile money, refunds, withdrawals, the free tri
 
 ## Before an email can be sent
 
-Nothing sends email yet. Besides a provider, the sender needs:
+Nothing sends email to real people yet. The provider is Resend (ADR 0030, with the rules that keep the number of
+emails low); the sender also needs:
 
 - **The person's language.** It is stored only with push devices (`device_tokens.locale`); profiles have none.
 - **Triggers that do not exist:** first sign-in (2, 21), subscription ends soon (28, a daily job), staff access decided
