@@ -31,14 +31,34 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: who is on board, in the ops app (2026-12-15, #580, on #579)
+
+- Built: the list on the trip screen and from the scanner's count. No migration; rebuild the ops app.
+- Owner: scan with and without a connection, with the list open; with two phones on one trip, each shows the other's scans
+  within 20 seconds.
+
+## Handoff: bus updates last as long as the trip (2026-12-15, #579, on #578)
+
+- Built, not live: reopening My bus during a trip lists what happened meanwhile, in the app and on the web. To go live:
+  apply `20261215110000_trip_updates.sql` after `20261215100000`, release the web, rebuild the student app.
+- Owner: during a trip, close the student app for a few stops, then open My bus.
+
+## Handoff: the trip home tells students (2026-12-15, #578)
+
+- Built, not live: pushes when a trip leaving school starts, when it leaves the campus (students not on board) and when
+  a student's stop is coming up (students scanned on it). They follow the existing notification settings.
+- To go live (owner approval): apply `20261215100000_trip_home_alerts.sql`, redeploy `send-push`, release the web, rebuild
+  the student app (an older one shows the notifications, but tapping only opens it).
+- Owner: the campus must be set on the live school profile. Run a trip home with one student scanned and one not.
+- Next: withdrawals on request (#581, on
+  `phase-6/payments` only).
+
 ## Handoff: trips end by themselves (2026-11-27, #575)
 
-- Built, not live: a running trip ends an hour after its second "still running" reminder if still overdue (field trips
+- Live (released in #577): a running trip ends an hour after its second "still running" reminder if still overdue (field trips
   too), and 15 minutes after a trip to school reached the campus; the crew gets "Your trip was ended", the audit log
   says why (`reminded`, `at_campus`). Job `busin-end-overdue-trips` every ten minutes. The midnight net stays.
 - No app rebuild: a phone still sharing is refused at its next position and stops; the notice is a plain notification.
-- To go live (owner approval): apply `20261127130000_trip_auto_end.sql` to the live database and redeploy `send-push`.
-  The trip running since this morning would then end within ten minutes.
 
 ## Handoff: iPhone Home Screen icon (2026-11-27, #573)
 

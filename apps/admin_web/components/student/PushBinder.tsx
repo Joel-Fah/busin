@@ -21,6 +21,12 @@ export function busPushText(kind: string | null | undefined, copy: StudentCopy["
       return copy.leftStop;
     case "bus_at_campus":
       return copy.atCampus;
+    case "trip_home_started":
+      return copy.tripHomeStarted;
+    case "bus_left_campus":
+      return copy.leftCampus;
+    case "bus_near_home":
+      return copy.nearHome;
     default:
       return null;
   }
@@ -48,7 +54,7 @@ export function PushBinder({ locale, copy }: { locale: "en" | "fr"; copy: Studen
       if (data?.type !== "busin-push") return;
       const bus = busPushText(data.kind, copy);
       if (bus && !pathname.startsWith("/app/bus")) toast(bus, { tone: "info" });
-      if (data.kind === "trip_started") window.dispatchEvent(new Event(TRIP_STARTED_EVENT));
+      if (data.kind === "trip_started" || data.kind === "trip_home_started") window.dispatchEvent(new Event(TRIP_STARTED_EVENT));
       router.refresh();
     };
     navigator.serviceWorker.addEventListener("message", onMessage);

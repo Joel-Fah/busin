@@ -16,6 +16,7 @@ import { format } from "@/lib/i18n/format";
 import type { StudentCopy } from "@/lib/i18n/student";
 import type { MapConfig } from "@/lib/map/config";
 import { BusUpdateDetector, STALE_AFTER_MS, estimateEta, walkToStop, type BusUpdate, type Position, type StopPoint } from "@/lib/student/bus";
+import { loadUpdates, mergeUpdates, saveUpdates, tripEvents, type TripEvent } from "@/lib/student/bus-history";
 import { addTrailPoint, keepUpdate, lineFromGeoJson, mergeTrail, type SchoolRoute } from "@/lib/student/bus-map";
 import { markTripsSeen } from "@/lib/student/bus-news";
 import { browserClient } from "@/lib/supabase/browser";
@@ -50,7 +51,7 @@ type Me = { kind: "off" } | { kind: "asking" } | { kind: "on"; at: LatLng | null
 /**
  * The updates of each followed trip, newest first, with the detector that keeps track of what its bus did. Kept while
  * the app is open (not only the tab), so going to another tab and back finds them again; a trip's entry goes when it
- * ends, and all of it when another student signs in. Never stored or sent.
+ * ends, and all of it when another student signs in. Saved in this browser while the trip runs (bus-history.ts), never sent.
  */
 const log = { user: "", updates: new Map<string, BusUpdate[]>(), detectors: new Map<string, BusUpdateDetector>() };
 
@@ -89,6 +90,8 @@ export function BusTracker({ copy, locale, map, trips, stops, myStop, initial, r
   const [legend, setLegend] = useState(false);
   // Where the followed trip's bus has been, kept with its trip so following another starts afresh.
   const [trailOf, setTrailOf] = useState<{ tripId: string | null; points: LatLng[] }>({ tripId: null, points: [] });
+  // What the server noticed on the followed trip, also while this page was closed.
+  const [history, setHistory] = useState<{ tripId: string | null; events: TripEvent[] }>({ tripId: null, events: [] });
   const [cardHeight, setCardHeight] = useState(160);
   const [ended, setEnded] = useState<BusUpdate | null>(null);
   const card = useRef<HTMLElement>(null);
@@ -110,6 +113,7 @@ export function BusTracker({ copy, locale, map, trips, stops, myStop, initial, r
   const said = (id: string, update: BusUpdate | null) => {
     if (!update) return;
     store.updates.set(id, keepUpdate(store.updates.get(id) ?? [], update));
+    saveUpdates(userId, store.updates);
     logChanged();
   };
   const detectorFor = (id: string) => {
@@ -121,12 +125,22 @@ export function BusTracker({ copy, locale, map, trips, stops, myStop, initial, r
     return detector;
   };
 
+  // What this browser saved for the trips still running. After the first render, which the server made without it.
+  useEffect(() => {
+    const running = new Set(tripIds.split(","));
+    for (const [id, saved] of loadUpdates(userId)) if (running.has(id) && !store.updates.has(id)) store.updates.set(id, saved);
+    for (const id of [...store.updates.keys()]) if (!running.has(id) && id !== followed.current?.id) store.updates.delete(id);
+    saveUpdates(userId, store.updates);
+    logChanged();
+  }, [tripIds, userId, store]);
+
   // A trip followed before has stopped running: said, and its updates go. The first known position starts the new one.
   useEffect(() => {
     const before = followed.current;
     if (before && before.id !== tripId && !trips.some((t) => t.id === before.id)) {
       store.updates.delete(before.id);
       store.detectors.delete(before.id);
+      saveUpdates(userId, store.updates);
       setEnded({ kind: "tripEnded", at: Date.now(), seq: -Date.now(), stopName: before.bus });
     }
     followed.current = trip;
@@ -147,6 +161,23 @@ export function BusTracker({ copy, locale, map, trips, stops, myStop, initial, r
     })();
     return () => {
       stopped = true;
+    };
+  }, [tripId]);
+
+  // The trip so far: when it is followed, and each time the page is looked at again.
+  useEffect(() => {
+    if (!tripId) return;
+    let stopped = false;
+    const read = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data, error } = await browserClient().rpc("trip_updates", { p_trip_id: tripId });
+      if (!stopped && !error) setHistory({ tripId, events: tripEvents(data) });
+    };
+    void read();
+    document.addEventListener("visibilitychange", read);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", read);
     };
   }, [tripId]);
 
@@ -251,7 +282,7 @@ export function BusTracker({ copy, locale, map, trips, stops, myStop, initial, r
   if (!trip) return null;
 
   const direction = copy.directions[trip.direction];
-  const updates = [...(ended ? [ended] : []), ...(store.updates.get(trip.id) ?? [])].sort((a, b) => b.at - a.at);
+  const updates = [...(ended ? [ended] : []), ...mergeUpdates(history.tripId === trip.id ? history.events : [], store.updates.get(trip.id) ?? [], myStop?.id ?? null)].sort((a, b) => b.at - a.at);
   const newest = updates[0] ?? null;
   const newestText = newest ? updateText(copy, newest, trip.bus, direction, now) : null;
   const age = position ? Math.max(0, now - position.recordedAt) : null;

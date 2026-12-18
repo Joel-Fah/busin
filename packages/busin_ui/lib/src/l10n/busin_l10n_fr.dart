@@ -812,6 +812,17 @@ class BusinL10nFr extends BusinL10n {
   }
 
   @override
+  String busUpdateTripStarted(String bus, String direction) {
+    return '$bus a commencé son trajet · $direction';
+  }
+
+  @override
+  String get busUpdateLeftCampus => 'A quitté le campus';
+
+  @override
+  String get busUpdateAtCampus => 'Au campus';
+
+  @override
   String get busUpdateMoving => 'Repart';
 
   @override
@@ -1220,21 +1231,21 @@ class BusinL10nFr extends BusinL10n {
 
   @override
   String get notificationsBusNearHint =>
-      'Quand votre bus est à peu près à ce temps de votre arrêt.';
+      'Quand votre bus est à peu près à ce temps de votre arrêt, au retour aussi.';
 
   @override
-  String get notificationsTripStarted => 'Quand un bus part vers l\'école';
+  String get notificationsTripStarted => 'Quand un bus commence son trajet';
 
   @override
   String get notificationsTripStartedHint =>
-      'Une fois par jour, quand le premier bus vers l\'école commence son trajet.';
+      'Le premier bus vers l\'école chaque jour, et les bus sur le point de quitter l\'école.';
 
   @override
   String get notificationsStopAlerts => 'À mon arrêt et au campus';
 
   @override
   String get notificationsStopAlertsHint =>
-      'Quand le bus est à votre arrêt, quand il le quitte, et un mot d\'accueil à votre arrivée au campus.';
+      'Quand le bus est à votre arrêt, quand il le quitte, quand il arrive au campus et quand un bus du retour en part.';
 
   @override
   String notificationsBusNearMinutes(int minutes) {
@@ -1393,6 +1404,16 @@ class BusinL10nFr extends BusinL10n {
 
   @override
   String get pushForegroundAtCampus => 'Bienvenue sur le campus.';
+
+  @override
+  String get pushForegroundTripHomeStarted =>
+      'Un bus au départ de l\'école a commencé son trajet.';
+
+  @override
+  String get pushForegroundLeftCampus => 'Un bus du retour a quitté le campus.';
+
+  @override
+  String get pushForegroundNearHome => 'Votre arrêt approche.';
 
   @override
   String get areaTitle => 'Ma zone';
@@ -1679,6 +1700,23 @@ class BusinL10nFr extends BusinL10n {
 
   @override
   String get opsKeysRefresh => 'Mettre la liste à jour';
+
+  @override
+  String get opsOnBoardTitle => 'À bord';
+
+  @override
+  String get opsOnBoardEmpty =>
+      'Personne n\'a encore été scanné sur ce trajet.';
+
+  @override
+  String get opsOnBoardWaiting => 'En attente d\'envoi';
+
+  @override
+  String get opsOnBoardPartial =>
+      'Pas de connexion : les scans faits sur un autre téléphone peuvent manquer.';
+
+  @override
+  String get opsOnBoardOpen => 'Voir qui est à bord';
 
   @override
   String opsPending(int count) {

@@ -7,6 +7,7 @@ import {
   Bus01Icon,
   Cancel01Icon,
   CheckmarkCircle02Icon,
+  Flag02Icon,
   Location01Icon,
   Location04Icon,
   Notification03Icon,
@@ -38,6 +39,9 @@ const LOOK: Record<BusUpdateKind, { tone: Tone; icon: IconSvgElement }> = {
   signalLost: { tone: "warn", icon: WifiDisconnected01Icon },
   signalBack: { tone: "ok", icon: Wifi01Icon },
   tripEnded: { tone: "info", icon: CheckmarkCircle02Icon },
+  tripStarted: { tone: "info", icon: Bus01Icon },
+  leftCampus: { tone: "info", icon: ArrowRight02Icon },
+  atCampus: { tone: "ok", icon: Flag02Icon },
 };
 
 const TONES: Record<Tone, string> = {

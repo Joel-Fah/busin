@@ -15,6 +15,7 @@ import '../providers.dart';
 import '../queue/scan_queue.dart';
 import '../profile/ops_settings.dart';
 import '../router.dart';
+import '../trips/on_board_list.dart';
 import '../trips/trip_providers.dart';
 import 'scan_decision.dart';
 import 'scan_providers.dart';
@@ -210,7 +211,13 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     ));
     if (accepted) await queue.markAccepted(id);
     ref.invalidate(tripScansProvider(widget.tripId));
-    if (!accepted) unawaited(ref.read(scanSyncerProvider).run().then((_) => ref.invalidate(manifestProvider(widget.tripId))));
+    if (!accepted) {
+      unawaited(ref.read(scanSyncerProvider).run().then((_) {
+        if (!mounted) return;
+        ref.invalidate(tripScansProvider(widget.tripId));
+        ref.invalidate(manifestProvider(widget.tripId));
+      }));
+    }
   }
 
   /// The phone could not decide on its own: the server checks the code now.
@@ -279,12 +286,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     // Loaded while the scanner is open, so each scan can be tagged with its stop.
     ref.watch(stopsProvider);
     final bus = ref.watch(tripBusProvider(widget.tripId)).value;
-    final mine = ref.watch(tripScansProvider(widget.tripId)).value ?? const <QueuedScan>[];
-    final manifest = ref.watch(manifestProvider(widget.tripId)).value ?? const <ManifestEntry>[];
-    final onBoard = {
-      for (final s in mine) if (s.state != QueuedState.refused) s.studentId,
-      for (final m in manifest) m.studentId,
-    }.length;
+    final onBoard = ref.watch(onBoardProvider(widget.tripId)).students.length;
     final zone = ref.watch(schoolProvider).value?.timezone ?? 'UTC';
     final list = roster.value;
 
@@ -335,9 +337,28 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
               const SizedBox(height: BusinSpace.x3),
               Row(
                 children: [
-                  HugeIcon(icon: HugeIcons.strokeRoundedUserGroup, size: 18, color: p.fg),
-                  const SizedBox(width: BusinSpace.x2),
-                  Text(bus == null ? '$onBoard' : l10n.opsBoarded(onBoard, bus.capacity), style: text.titleSmall),
+                  // The count opens the list of who is on board.
+                  Semantics(
+                    button: true,
+                    hint: l10n.opsOnBoardOpen,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(BusinRadius.sm),
+                      onTap: () => showOnBoardSheet(context, widget.tripId),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            HugeIcon(icon: HugeIcons.strokeRoundedUserGroup, size: 18, color: p.fg),
+                            const SizedBox(width: BusinSpace.x2),
+                            Text(bus == null ? '$onBoard' : l10n.opsBoarded(onBoard, bus.capacity), style: text.titleSmall),
+                            const SizedBox(width: BusinSpace.x1),
+                            HugeIcon(icon: HugeIcons.strokeRoundedArrowUp01, size: 18, color: p.muted),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   const Spacer(),
                   HugeIcon(icon: HugeIcons.strokeRoundedCloudUpload, size: 18, color: pending == 0 ? p.muted : p.accent),
                   const SizedBox(width: BusinSpace.x2),

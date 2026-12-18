@@ -380,6 +380,9 @@ class FakeLive implements LivePositionsRepository {
 
   @override
   Future<List<GeoPoint>> tripTrail(String tripId) async => const [];
+
+  @override
+  Future<List<TripEvent>> tripUpdates(String tripId) async => const [];
 }
 
 class FakePositions implements LocationFeed {

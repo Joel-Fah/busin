@@ -1495,6 +1495,24 @@ abstract class BusinL10n {
   /// **'Not moving for {minutes} min'**
   String busUpdateStopped(String minutes);
 
+  /// No description provided for @busUpdateTripStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{bus} started its trip · {direction}'**
+  String busUpdateTripStarted(String bus, String direction);
+
+  /// No description provided for @busUpdateLeftCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'Left the campus'**
+  String get busUpdateLeftCampus;
+
+  /// No description provided for @busUpdateAtCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'At the campus'**
+  String get busUpdateAtCampus;
+
   /// No description provided for @busUpdateMoving.
   ///
   /// In en, this message translates to:
@@ -2182,19 +2200,19 @@ abstract class BusinL10n {
   /// No description provided for @notificationsBusNearHint.
   ///
   /// In en, this message translates to:
-  /// **'When your bus is about this far from your stop.'**
+  /// **'When your bus is about this far from your stop, on the way home too.'**
   String get notificationsBusNearHint;
 
   /// No description provided for @notificationsTripStarted.
   ///
   /// In en, this message translates to:
-  /// **'When a bus leaves for school'**
+  /// **'When a bus starts its trip'**
   String get notificationsTripStarted;
 
   /// No description provided for @notificationsTripStartedHint.
   ///
   /// In en, this message translates to:
-  /// **'Once a day, when the first bus to school starts its trip.'**
+  /// **'The first bus to school each day, and buses about to leave school.'**
   String get notificationsTripStartedHint;
 
   /// No description provided for @notificationsStopAlerts.
@@ -2206,7 +2224,7 @@ abstract class BusinL10n {
   /// No description provided for @notificationsStopAlertsHint.
   ///
   /// In en, this message translates to:
-  /// **'When the bus is at your stop, when it leaves it, and a welcome when you arrive on campus.'**
+  /// **'When the bus is at your stop, when it leaves it, when it arrives on campus and when a bus home leaves.'**
   String get notificationsStopAlertsHint;
 
   /// No description provided for @notificationsBusNearMinutes.
@@ -2448,6 +2466,24 @@ abstract class BusinL10n {
   /// In en, this message translates to:
   /// **'Welcome to campus.'**
   String get pushForegroundAtCampus;
+
+  /// No description provided for @pushForegroundTripHomeStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'A bus leaving school has started its trip.'**
+  String get pushForegroundTripHomeStarted;
+
+  /// No description provided for @pushForegroundLeftCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'A bus home has left the campus.'**
+  String get pushForegroundLeftCampus;
+
+  /// No description provided for @pushForegroundNearHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stop is coming up.'**
+  String get pushForegroundNearHome;
 
   /// No description provided for @areaTitle.
   ///
@@ -2952,6 +2988,36 @@ abstract class BusinL10n {
   /// In en, this message translates to:
   /// **'Update the list'**
   String get opsKeysRefresh;
+
+  /// No description provided for @opsOnBoardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On board'**
+  String get opsOnBoardTitle;
+
+  /// No description provided for @opsOnBoardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has been scanned on this trip yet.'**
+  String get opsOnBoardEmpty;
+
+  /// No description provided for @opsOnBoardWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get opsOnBoardWaiting;
+
+  /// No description provided for @opsOnBoardPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection: scans made on another phone may be missing.'**
+  String get opsOnBoardPartial;
+
+  /// No description provided for @opsOnBoardOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show who is on board'**
+  String get opsOnBoardOpen;
 
   /// No description provided for @opsPending.
   ///
