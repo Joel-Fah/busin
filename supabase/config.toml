@@ -439,3 +439,11 @@ verify_jwt = false
 # session, so the platform's JWT check is off for it. The function refuses any call without the secret.
 [functions.delete-accounts]
 verify_jwt = false
+
+# Called by the database with a shared secret (ADR 0030).
+[functions.send-email]
+verify_jwt = false
+
+# Called by Resend, checked by its signature (ADR 0030).
+[functions.email-events]
+verify_jwt = false

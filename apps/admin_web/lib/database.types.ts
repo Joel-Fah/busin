@@ -1164,6 +1164,9 @@ isOneToOne: false
 "platform_set_school_status":
 { Args: { "p_active": boolean,"p_school_id": string }; Returns: undefined
                            },
+"platform_email_health":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "platform_system_health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

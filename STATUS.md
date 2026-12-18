@@ -31,6 +31,36 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: the email sender (2026-12-18, #592, on #591)
+
+- Built, not live: migration `20261218100000_email_outbox.sql` (outbox, budget, suppressions, the triggers for 1, 23 to
+  27, 31, 33, 34), functions `send-email` and `email-events`, an Email card on the console's Health page. Sent a real
+  invitation end to end locally.
+- To go live: see "Going live" in [docs/guides/emails.md](docs/guides/emails.md) (domain, secrets, Vault, webhook,
+  portal release for the logo). Each step needs the owner.
+- Owner: the local database was reset to this branch; go back to payments with `npm run backend:reset` from its
+  worktree.
+- Next: the remaining triggers (2, 17 to 21, 28, 32, 35 to 38).
+
+## Handoff: Resend and test sends (2026-12-18, #591, on #589)
+
+- Decided: Resend ([ADR 0030](docs/decisions/0030-email-provider.md)), with the rules that keep the number of emails low.
+- Built: `npm run email:send -- --to <address> --only <samples>` sends samples through Resend's test sender.
+- Owner: create a Resend account and an API key, put `RESEND_API_KEY=` in `supabase/functions/.env`, send a few
+  samples to the account's address, and check them in Gmail, Outlook and on an iPhone, light and dark.
+- Next: the sender (outbox, `send-email`, webhook, daily budget). Going live needs a domain and its DNS records.
+
+## Handoff: transactional emails, the layout and the first set (2026-12-17, #589)
+
+- Built, not sent: 23 emails in EN and FR in `supabase/functions/_shared/email/`, one shared layout (a journey with a
+  pattern per kind) and a widget that fits each email; the ticket only for passes. Nothing sends them yet: see "Before an
+  email can be sent" in [docs/guides/emails.md](docs/guides/emails.md) (a provider needs the owner's approval and an ADR,
+  each person's language, the triggers and jobs, the terms versions).
+- Owner: look through the preview (`npm run email:preview`), and confirm the wording of 36 (deleting the account if
+  they do not agree) and "You pay {school} directly" in the installment reminder (changes with mobile money).
+- The money emails wait for the payments branch; 6 to 11 and 41 are written on the local branch
+  `phase-6/emails-payments`.
+
 ## Handoff: who is on board, in the ops app (2026-12-15, #580, on #579)
 
 - Built: the list on the trip screen and from the scanner's count. No migration; rebuild the ops app.
