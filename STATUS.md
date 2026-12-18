@@ -31,6 +31,16 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: released to `main` (2026-12-18, #595 and #598)
+
+- Live: the trip home alerts (#578), lasting bus updates (#579), who is on board (#580), and the new README (#596). The two
+  migrations are applied and checked live, `send-push` is redeployed, Vercel serves `main`.
+- Built, not uploaded: the student and ops APKs from `main` against production, split per architecture, in
+  `apps/<app>/build/app/outputs/flutter-apk/app-*-release.apk`. They are debug-signed (no `key.properties` here).
+- Not released: the emails (#590, #593, #594 wait for review into `dev`) and payments (own branch, never to `main`).
+- Owner: upload the APKs to App Distribution when ready; on a phone, test the trip home alert, My bus after reopening,
+  and the on-board list.
+
 ## Handoff: the README shows what BusIn is (2026-12-18, #596)
 
 - Done: a banner of the landing hero (follows the reader's light or dark theme) and a short overview in the README.
