@@ -2,29 +2,19 @@
 
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
+import { readWaitingCounts, type WaitingCounts } from "@/lib/nav-counts";
 import { browserClient } from "@/lib/supabase/browser";
 
-import { FloatingNav, type NavKey } from "./FloatingNav";
+import { FloatingNav } from "./FloatingNav";
 
-type Counts = Partial<Record<NavKey, number>>;
-
-/** The same three counts the layout reads on the server: head-only for the first two, ids and reasons for the third. */
-async function readCounts(): Promise<Counts | null> {
-  const supabase = browserClient();
-  const [subscriptions, people, overdue] = await Promise.all([
-    supabase.from("subscriptions").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student").eq("status", "pending").not("join_requested_at", "is", null),
-    supabase.rpc("admin_overdue_trips"),
-  ]);
-  if (subscriptions.error || people.error || overdue.error) return null;
-  return { subscriptions: subscriptions.count ?? 0, people: people.count ?? 0, trips: overdue.data?.length ?? 0 };
-}
+type Counts = WaitingCounts;
 
 /**
  * The portal's navigation with its badges kept live: a Realtime listener on the school's subscriptions and accounts (RLS
  * limits it to this admin's school; filtered by school too) recounts only the badges when one changes, a second or so
- * after the last change. Trips running too long are not a table event, so they are recounted every minute. Only while the
- * tab is visible; coming back recounts at once.
+ * after the last change. Trips running too long are not a table event, and a staff access request usually is not one
+ * this admin can see (the requester's profile often belongs to another school or none, ADR 0026), so everything is also
+ * recounted every minute. Only while the tab is visible; coming back recounts at once.
  */
 export function LiveFloatingNav({ schoolId, counts: initial, ...props }: ComponentProps<typeof FloatingNav> & { schoolId: string }) {
   const [counts, setCounts] = useState<Counts>(initial ?? {});
@@ -38,7 +28,7 @@ export function LiveFloatingNav({ schoolId, counts: initial, ...props }: Compone
     const recount = () => {
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(async () => {
-        const next = await readCounts();
+        const next = await readWaitingCounts(supabase);
         if (next && !stopped) setCounts(next);
       }, 1200);
     };

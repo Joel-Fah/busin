@@ -11,6 +11,7 @@ import {
   parseIso,
   parseTime,
   splitDateTime,
+  suggestedTime,
   weekday,
 } from "./calendar";
 
@@ -95,5 +96,34 @@ describe("times", () => {
     expect(joinDateTime("2026-11-02", "")).toBe("");
     expect(splitDateTime("2026-11-02T07:30")).toEqual({ date: "2026-11-02", time: "07:30" });
     expect(splitDateTime("")).toEqual({ date: "", time: "" });
+  });
+});
+
+describe("suggestedTime", () => {
+  const at = (iso: string) => new Date(iso);
+
+  it("rounds the time now up to the next step", () => {
+    expect(suggestedTime(at("2026-12-22T09:12:30Z"), 5, "UTC")).toEqual({ hour: 9, minute: 15 });
+    expect(suggestedTime(at("2026-12-22T09:12:30Z"), 15, "UTC")).toEqual({ hour: 9, minute: 15 });
+    expect(suggestedTime(at("2026-12-22T09:16:00Z"), 30, "UTC")).toEqual({ hour: 9, minute: 30 });
+  });
+
+  it("keeps a time already on a step", () => {
+    expect(suggestedTime(at("2026-12-22T09:15:00Z"), 5, "UTC")).toEqual({ hour: 9, minute: 15 });
+  });
+
+  it("moves to the next hour, and past midnight to 00:00", () => {
+    expect(suggestedTime(at("2026-12-22T09:58:00Z"), 5, "UTC")).toEqual({ hour: 10, minute: 0 });
+    expect(suggestedTime(at("2026-12-22T23:57:00Z"), 5, "UTC")).toEqual({ hour: 0, minute: 0 });
+  });
+
+  it("reads the clock in the school's zone", () => {
+    // 09:12 UTC is 10:12 in Douala (UTC+1).
+    expect(suggestedTime(at("2026-12-22T09:12:00Z"), 5, "Africa/Douala")).toEqual({ hour: 10, minute: 15 });
+  });
+
+  it("falls back to the device's clock for an unknown zone", () => {
+    const now = at("2026-12-22T09:10:00Z");
+    expect(suggestedTime(now, 5, "Not/AZone")).toEqual(suggestedTime(now, 5));
   });
 });

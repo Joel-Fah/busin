@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Clock01Icon } from "@hugeicons/core-free-icons";
 
-import { formatTime, minuteOptions, parseTime } from "@/lib/ui/calendar";
+import { formatTime, minuteOptions, parseTime, suggestedTime } from "@/lib/ui/calendar";
 import type { Side } from "@/lib/ui/placement";
 
 import { Icon } from "./Icon";
@@ -30,6 +30,8 @@ type Props = {
   error?: string;
   disabled?: boolean;
   placement?: Side | "auto";
+  /** The zone whose clock an empty picker opens on (the device's when not given). */
+  timeZone?: string;
   text?: TimePickerText;
   className?: string;
 };
@@ -57,8 +59,8 @@ function TimeOption({ selected, onPick, children }: { selected: boolean; onPick:
 
 /**
  * A time field with two scrolling columns, hours and minutes, drawn in the design system.
- * Choosing an hour sets the time straight away (minutes keep their value or start at 00), so there
- * is never a half-finished value. Arrow keys move within a column and between columns, Enter picks,
+ * An empty picker opens on the time now, rounded up to the step. Choosing an hour sets the time straight away (minutes
+ * keep their value or the suggested one), so there is never a half-finished value. Arrow keys move within a column and between columns, Enter picks,
  * Escape closes. The value is sent with the form as HH:mm through a hidden input.
  */
 export function TimePicker({
@@ -75,11 +77,14 @@ export function TimePicker({
   error,
   disabled,
   placement = "auto",
+  timeZone,
   text = EN,
   className = "",
 }: Props) {
   const [open, setOpen] = useState(false);
   const [inner, setInner] = useState(defaultValue);
+  // Where an empty picker opens: the time now, read when it opens (never during render, so the server and the browser agree).
+  const [suggested, setSuggested] = useState<{ hour: number; minute: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const { anchorRef, panelRef } = useAnchoredPanel<HTMLButtonElement>(open, placement);
 
@@ -143,8 +148,8 @@ export function TimePicker({
     }
   }
 
-  const firstHour = parts?.hour ?? 0;
-  const firstMinute = parts?.minute !== undefined && minutes.includes(parts.minute) ? parts.minute : minutes[0];
+  const firstHour = parts?.hour ?? suggested?.hour ?? 0;
+  const firstMinute = parts?.minute !== undefined && minutes.includes(parts.minute) ? parts.minute : (suggested?.minute ?? minutes[0]);
 
   return (
     <FieldFrame id={id} label={label} hideLabel={hideLabel} hint={hint} error={error} className={className}>
@@ -160,7 +165,10 @@ export function TimePicker({
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-describedby={describedBy(id, hint, error)}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            if (!open && !parts) setSuggested(suggestedTime(new Date(), step, timeZone));
+            setOpen((value) => !value);
+          }}
           className={triggerClass(Boolean(error))}
         >
           <span className={parts ? "truncate tabular-nums" : "truncate text-muted"}>{parts ? current : placeholder || text.choose}</span>
