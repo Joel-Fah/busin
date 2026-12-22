@@ -35,6 +35,11 @@ H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in conf
 
 - Done: an empty time picker opens on the time now, rounded up to its step (the school's clock in the trip form).
 - Owner: new trip, open the time; it shows the next 5 minutes, not 00:00.
+## Handoff: the People dot counts staff requests (2026-12-22, #599)
+
+- Fixed: a pending staff access request lights the People dot, at page load and within a minute while the portal is open.
+  No migration.
+- Owner: ask for staff access from the ops app with the portal open; the People dot appears within a minute.
 
 ## Handoff: the README shows what BusIn is (2026-12-18, #596)
 
