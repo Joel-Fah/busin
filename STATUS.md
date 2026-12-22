@@ -31,6 +31,21 @@ Current phase: **Phase 5, insights** ([docs/phases/phase-5-insights.md](docs/pha
 
 H6 (release signing fails without `key.properties`), H7 (iOS Google sign-in config), L1 to L3. Not planned for fix in legacy unless the owner asks.
 
+## Handoff: time pickers open on the time now (2026-12-22, #600)
+
+- Done: an empty time picker opens on the time now, rounded up to its step (the school's clock in the trip form).
+- Owner: new trip, open the time; it shows the next 5 minutes, not 00:00.
+## Handoff: the People dot counts staff requests (2026-12-22, #599)
+
+- Fixed: a pending staff access request lights the People dot, at page load and within a minute while the portal is open.
+  No migration.
+- Owner: ask for staff access from the ops app with the portal open; the People dot appears within a minute.
+## Handoff: released to `main` (2026-12-22, #603)
+
+- Live: the People dot counts staff access requests (#599), time pickers open on the time now (#600). Portal only.
+- Owner: on production, ask for staff access from the ops app with the portal open (the dot within a minute), and open a
+  new trip's time (the next 5 minutes, not 00:00).
+
 ## Handoff: released to `main` (2026-12-18, #595 and #598)
 
 - Live: the trip home alerts (#578), lasting bus updates (#579), who is on board (#580), and the new README (#596). The two

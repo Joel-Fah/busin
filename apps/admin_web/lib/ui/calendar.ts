@@ -79,6 +79,28 @@ export function minuteOptions(step: number): number[] {
   return Array.from({ length: 60 / safe }, (_, index) => index * safe);
 }
 
+/**
+ * The time a picker with no value opens on: the clock now, in the given time zone (the device's when none), rounded up
+ * to the next step so it is never in the past. Past 23:55 it wraps to 00:00.
+ */
+export function suggestedTime(now: Date, step: number, timeZone?: string): { hour: number; minute: number } {
+  const options = minuteOptions(step);
+  const size = options[1] ?? 60;
+  let hour = now.getHours();
+  let minute = now.getMinutes();
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+      hour = Number(parts.find((part) => part.type === "hour")?.value ?? hour);
+      minute = Number(parts.find((part) => part.type === "minute")?.value ?? minute);
+    } catch {
+      // An unknown zone: keep the device's clock.
+    }
+  }
+  const rounded = Math.ceil(minute / size) * size;
+  return rounded >= 60 ? { hour: (hour + 1) % 24, minute: 0 } : { hour, minute: rounded };
+}
+
 /** Combines a date and a time into the value a datetime-local field uses, or "" when either is missing. */
 export function joinDateTime(date: Iso, time: string): string {
   return parseIso(date) && parseTime(time) ? `${date}T${time}` : "";

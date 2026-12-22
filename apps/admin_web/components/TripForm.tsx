@@ -79,6 +79,7 @@ export function TripForm({ action, t, locale, buses, drivers, timeZone, today, t
           locale={locale}
           step={5}
           minDate={today}
+          timeZone={timeZone}
           defaultValue={trip?.start ?? ""}
           text={{ date: t.pickers.date, time: t.pickers.time, dateLabel: t.pickers.dateLabel, timeLabel: t.pickers.timeLabel }}
         />
